@@ -98,7 +98,7 @@ const ISLAND_RULES = {
     detail: [
       "Because county land is closed to dogs by default, almost everything on this island comes from somewhere else: the Ke Ala Hele Makalae shared-use path is explicitly permitted by county code, and state Forest Reserve and Nā Ala Hele trails run their own policies.",
       "Dog policy on Kauaʻi is <strong>per-trail, not per-landowner</strong>. Two trails in the same Forest Reserve can have opposite rules: Kuilau Ridge allows dogs while Keahua Arboretum a mile away does not, and Waimea Canyon Trail allows them while Awaʻawapuhi Trail in the same state park does not.",
-      "Kauaʻi's dog parks sit on Humane Society property and require a day pass or annual-donation membership; they are not free public facilities like Oʻahu's and Maui's."
+      "Kauaʻi has three off-leash dog parks. Wailua Homesteads Dog Park is the county's only designated dog park (Kauaʻi County Code § 22-18.3), and the North Shore Dog Park in Kīlauea is community-built and free to use. Freddie's Dog Park at the Kauai Humane Society needs a day pass or annual membership."
     ]
   },
   "Hawaii Island": {
@@ -998,7 +998,7 @@ function rulesPage() {
     },
     {
       q: "Are there off-leash dog parks in Hawaiʻi?",
-      a: `Yes, ${PARKS.filter((p) => p.type === "off-leash").length} on this map. Oʻahu and Maui run free county dog parks; Kauaʻi's sit on Humane Society property and require a day pass or annual-donation membership.`
+      a: `Yes, ${PARKS.filter((p) => p.type === "off-leash").length} on this map. Oʻahu and Maui run free county dog parks. Kauaʻi has a free county dog park in Wailua Homesteads and a free community park in Kīlauea, while the Humane Society park in Līhuʻe needs a day pass or membership.`
     },
     {
       q: "Do I need to worry about monk seals?",
