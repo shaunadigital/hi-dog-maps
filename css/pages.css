@@ -228,6 +228,8 @@ h2 {
 .hero img {
   width: 100%;
   height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
   border-radius: var(--radius);
   display: block;
   box-shadow: var(--shadow);

@@ -443,6 +443,10 @@ const PARKS = [
     "amenities": ["Parking", "Restrooms", "Picnic areas", "Shade", "Camping nearby"],
     "region": "Central Oahu",
     "island": "Oahu",
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/Kea%CA%BBiwa_Heiau_with_wooden_sign.jpg/960px-Kea%CA%BBiwa_Heiau_with_wooden_sign.jpg",
+    "photoCredit": "Mordomo",
+    "photoLicense": "CC BY-SA 4.0",
+    "photoSource": "https://commons.wikimedia.org/wiki/File:Kea%CA%BBiwa_Heiau_with_wooden_sign.jpg",
     "uncertain": false
   },
   {
@@ -496,6 +500,10 @@ const PARKS = [
     "amenities": ["Parking", "Restrooms", "Picnic areas", "Shade"],
     "region": "Honolulu",
     "island": "Oahu",
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Wa%E2%80%99ahila_Ridge.jpg/960px-Wa%E2%80%99ahila_Ridge.jpg",
+    "photoCredit": "Tyler Lahti",
+    "photoLicense": "CC BY-SA 4.0",
+    "photoSource": "https://commons.wikimedia.org/wiki/File:Wa%E2%80%99ahila_Ridge.jpg",
     "uncertain": false
   },
   {
@@ -3332,6 +3340,10 @@ const PARKS = [
     "amenities": ["Walking paths", "Ponds/koi ponds", "Pavilion (tea house)"],
     "region": "Hilo",
     "island": "Hawaii Island",
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/01/Liliuokalani_Park_Panorama.jpg/960px-Liliuokalani_Park_Panorama.jpg",
+    "photoCredit": "AlaskaDave",
+    "photoLicense": "CC BY-SA 3.0",
+    "photoSource": "https://commons.wikimedia.org/wiki/File:Liliuokalani_Park_Panorama.jpg",
     "uncertain": false
   },
   {
@@ -3722,6 +3734,10 @@ const PARKS = [
     "amenities": ["Parking"],
     "region": "Hilo",
     "island": "Hawaii Island",
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Kaumana_Caves%2C_Hilo_%28504351%29_%2823537902631%29.jpg/960px-Kaumana_Caves%2C_Hilo_%28504351%29_%2823537902631%29.jpg",
+    "photoCredit": "Robert Linsdell from St. Andrews, Canada",
+    "photoLicense": "CC BY 2.0",
+    "photoSource": "https://commons.wikimedia.org/wiki/File:Kaumana_Caves,_Hilo_(504351)_(23537902631).jpg",
     "uncertain": false
   },
   {
@@ -4352,6 +4368,10 @@ const PARKS = [
     "amenities": ["Loop trail", "Shoreline access", "Visitor centre", "Restrooms", "Parking"],
     "region": "South Kohala",
     "island": "Hawaii Island",
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Pu%27ukohol%C4%81_Heiau_National_Historic_Site1.jpg/960px-Pu%27ukohol%C4%81_Heiau_National_Historic_Site1.jpg",
+    "photoCredit": "Bamse",
+    "photoLicense": "CC BY-SA 4.0",
+    "photoSource": "https://commons.wikimedia.org/wiki/File:Pu'ukohol%C4%81_Heiau_National_Historic_Site1.jpg",
     "uncertain": false
   },
   {
@@ -4397,6 +4417,10 @@ const PARKS = [
     "amenities": ["Picnic tables", "Shade", "Rinse shower", "Water access"],
     "region": "South Kohala",
     "island": "Hawaii Island",
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Aerial_Kawaihae_Harbor_Big_Island_Hawaii.jpg/960px-Aerial_Kawaihae_Harbor_Big_Island_Hawaii.jpg",
+    "photoCredit": "Polihale",
+    "photoLicense": "CC BY-SA 3.0",
+    "photoSource": "https://commons.wikimedia.org/wiki/File:Aerial_Kawaihae_Harbor_Big_Island_Hawaii.jpg",
     "uncertain": true
   },
   {
@@ -4487,6 +4511,10 @@ const PARKS = [
     "amenities": ["Coastal trail", "Beach access"],
     "region": "Puna",
     "island": "Hawaii Island",
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Ha%CA%BBena_beach_%28Shipman_Beach%29_hike_%28a0005005%29_-_panoramio.jpg/960px-Ha%CA%BBena_beach_%28Shipman_Beach%29_hike_%28a0005005%29_-_panoramio.jpg",
+    "photoCredit": "Thomas Tunsch",
+    "photoLicense": "CC BY-SA 3.0",
+    "photoSource": "https://commons.wikimedia.org/wiki/File:Ha%CA%BBena_beach_(Shipman_Beach)_hike_(a0005005)_-_panoramio.jpg",
     "uncertain": false
   },
   {
@@ -4502,6 +4530,10 @@ const PARKS = [
     "amenities": ["Coastal trail", "Picnic area", "Waste bags provided", "Restrooms", "Parking"],
     "region": "South Kona",
     "island": "Hawaii Island",
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3b/Pu%27uhonua_o_Honaunau_National_Historical_Park%2C_Honaunau%2C_Hawaii_%2812%29_%284529067475%29.jpg/960px-Pu%27uhonua_o_Honaunau_National_Historical_Park%2C_Honaunau%2C_Hawaii_%2812%29_%284529067475%29.jpg",
+    "photoCredit": "Ken Lund",
+    "photoLicense": "CC BY-SA 2.0",
+    "photoSource": "https://commons.wikimedia.org/wiki/File:Pu'uhonua_o_Honaunau_National_Historical_Park,_Honaunau,_Hawaii_(12)_(4529067475).jpg",
     "uncertain": false
   },
   {
@@ -4517,6 +4549,10 @@ const PARKS = [
     "amenities": ["Coastal trails", "Beach access", "Dogs may swim (leashed)", "Parking"],
     "region": "Kona",
     "island": "Hawaii Island",
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Honu_in_Kaloko-Honok%C5%8Dhau_National_Historical_Park_-_panoramio_%281%29.jpg/960px-Honu_in_Kaloko-Honok%C5%8Dhau_National_Historical_Park_-_panoramio_%281%29.jpg",
+    "photoCredit": "Thomas Tunsch",
+    "photoLicense": "CC BY-SA 3.0",
+    "photoSource": "https://commons.wikimedia.org/wiki/File:Honu_in_Kaloko-Honok%C5%8Dhau_National_Historical_Park_-_panoramio_(1).jpg",
     "uncertain": false
   },
   // Maui county beach parks, added 22 Oct 2026. Coordinates and amenities from each park's
@@ -4550,6 +4586,10 @@ const PARKS = [
     "amenities": ["Parking", "Restrooms", "Showers", "Lifeguard", "Picnic tables"],
     "region": "South Maui",
     "island": "Maui",
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Hawaii_Maui_Kamaole_Beach_Parc_%2822026879174%29.jpg/960px-Hawaii_Maui_Kamaole_Beach_Parc_%2822026879174%29.jpg",
+    "photoCredit": "dronepicr",
+    "photoLicense": "CC BY 2.0",
+    "photoSource": "https://commons.wikimedia.org/wiki/File:Hawaii_Maui_Kamaole_Beach_Parc_(22026879174).jpg",
     "uncertain": false
   },
   {
@@ -4565,6 +4605,10 @@ const PARKS = [
     "amenities": ["Restrooms", "Showers", "Lifeguard", "Picnic tables"],
     "region": "South Maui",
     "island": "Maui",
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Kamaole_Beach_II_Kihei_Maui_Hawaii_%2830800124747%29.jpg/960px-Kamaole_Beach_II_Kihei_Maui_Hawaii_%2830800124747%29.jpg",
+    "photoCredit": "dronepicr",
+    "photoLicense": "CC BY 2.0",
+    "photoSource": "https://commons.wikimedia.org/wiki/File:Kamaole_Beach_II_Kihei_Maui_Hawaii_(30800124747).jpg",
     "uncertain": false
   },
   {
@@ -4580,6 +4624,10 @@ const PARKS = [
     "amenities": ["Parking", "Restrooms", "Showers", "Lifeguard", "Picnic tables"],
     "region": "South Maui",
     "island": "Maui",
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Kamaole_Beach_Park_III_%28%5E384_explore_09-16-20%29_-_Flickr_-_Kirt_Edblom.jpg/960px-Kamaole_Beach_Park_III_%28%5E384_explore_09-16-20%29_-_Flickr_-_Kirt_Edblom.jpg",
+    "photoCredit": "Kirt Edblom",
+    "photoLicense": "CC BY-SA 2.0",
+    "photoSource": "https://commons.wikimedia.org/wiki/File:Kamaole_Beach_Park_III_(%5E384_explore_09-16-20)_-_Flickr_-_Kirt_Edblom.jpg",
     "uncertain": false
   },
   {
@@ -4610,6 +4658,10 @@ const PARKS = [
     "amenities": ["Parking", "Restrooms", "Showers"],
     "region": "South Maui",
     "island": "Maui",
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Mokapu_beach_-_panoramio_-_sterferg.jpg/960px-Mokapu_beach_-_panoramio_-_sterferg.jpg",
+    "photoCredit": "sterferg",
+    "photoLicense": "CC BY-SA 3.0",
+    "photoSource": "https://commons.wikimedia.org/wiki/File:Mokapu_beach_-_panoramio_-_sterferg.jpg",
     "uncertain": false
   },
   {
@@ -4625,6 +4677,10 @@ const PARKS = [
     "amenities": ["Parking", "Restrooms", "Showers", "Picnic tables"],
     "region": "South Maui",
     "island": "Maui",
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Polo_Beach_Maui_Hawaii_%2831868618948%29.jpg/960px-Polo_Beach_Maui_Hawaii_%2831868618948%29.jpg",
+    "photoCredit": "dronepicr",
+    "photoLicense": "CC BY 2.0",
+    "photoSource": "https://commons.wikimedia.org/wiki/File:Polo_Beach_Maui_Hawaii_(31868618948).jpg",
     "uncertain": false
   },
   {
@@ -4655,6 +4711,10 @@ const PARKS = [
     "amenities": ["Parking", "Restrooms"],
     "region": "South Maui",
     "island": "Maui",
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Poolenalena_beach_Maui_Hawaii_%2844826095655%29.jpg/960px-Poolenalena_beach_Maui_Hawaii_%2844826095655%29.jpg",
+    "photoCredit": "dronepicr",
+    "photoLicense": "CC BY 2.0",
+    "photoSource": "https://commons.wikimedia.org/wiki/File:Poolenalena_beach_Maui_Hawaii_(44826095655).jpg",
     "uncertain": false
   },
   {
@@ -4745,6 +4805,10 @@ const PARKS = [
     "amenities": ["Parking", "Restrooms", "Showers", "Lifeguard", "Picnic tables"],
     "region": "North Shore",
     "island": "Maui",
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Hawaii_Maui_Hookipa_Lookout_%2822649664605%29.jpg/960px-Hawaii_Maui_Hookipa_Lookout_%2822649664605%29.jpg",
+    "photoCredit": "dronepicr",
+    "photoLicense": "CC BY 2.0",
+    "photoSource": "https://commons.wikimedia.org/wiki/File:Hawaii_Maui_Hookipa_Lookout_(22649664605).jpg",
     "uncertain": false
   },
   {
@@ -4775,6 +4839,10 @@ const PARKS = [
     "amenities": ["Parking", "Restrooms", "Showers", "Picnic tables"],
     "region": "Central Maui",
     "island": "Maui",
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Kanaha_Beach_Park%2C_Kahului_Maui_-_panoramio.jpg/960px-Kanaha_Beach_Park%2C_Kahului_Maui_-_panoramio.jpg",
+    "photoCredit": "JeanTessmer",
+    "photoLicense": "CC BY 3.0",
+    "photoSource": "https://commons.wikimedia.org/wiki/File:Kanaha_Beach_Park,_Kahului_Maui_-_panoramio.jpg",
     "uncertain": false
   },
   {
