@@ -169,23 +169,39 @@ function fitTitle(...candidates) {
   for (const t of candidates) if (t && t.length <= TITLE_MAX) return t;
   return candidates[candidates.length - 1];
 }
+/* Dec 2026 rewrite. Search Console showed the most-seen park and beach pages
+   getting impressions for plain place names ("hoaloha park", "waihee beach
+   park", "polo beach maui") and almost no clicks: those searchers want the
+   place itself (where, hours, parking) and the old titles led with "Dogs
+   Allowed?". Parks, beaches and trails now lead with the place and its town;
+   the dog rule stays in every title. Off-leash dog parks and patios keep their
+   dog-first titles, because those searches are dog searches and already click. */
+function placeTown(p) {
+  const m = String(p.address || "").match(/,\s*([^,]+?),\s*HI\b/);
+  return m ? m[1].trim() : "";
+}
 function placeTitle(p, isle) {
   const n = p.name;
-  const suffix =
-    p.type === "off-leash" ? "Off-Leash Hours, Rules & Map"
-    : p.category === "beach" ? "Dog-Friendly Beach Rules & Map"
-    : p.category === "trail" ? "Hiking with Dogs, Rules & Map"
-    : p.category === "patio" ? "Dog-Friendly Patio, Hours & Map"
-    : "Dogs Allowed? Leash Rules & Map";
-  const short =
-    p.type === "off-leash" ? "Off-Leash Hours & Rules"
-    : p.category === "patio" ? "Dog-Friendly Patio"
-    : p.category === "trail" ? "Hiking with Dogs"
-    : "Dog Rules & Map";
+  if (p.type === "off-leash" || p.category === "patio") {
+    const suffix = p.type === "off-leash" ? "Off-Leash Hours, Rules & Map" : "Dog-Friendly Patio, Hours & Map";
+    const short = p.type === "off-leash" ? "Off-Leash Hours & Rules" : "Dog-Friendly Patio";
+    return fitTitle(`${n}, ${isle.name}: ${suffix}`, `${n}: ${suffix}`, `${n}: ${short}`, `${n}: Dog Rules`, n);
+  }
+  const town = placeTown(p);
+  const where = town && !n.toLowerCase().includes(town.toLowerCase()) ? town : isle.name;
+  const parking = (p.amenities || []).some((a) => /parking/i.test(a) && !/no /i.test(a));
+  const suffix = p.category === "trail"
+    ? (parking ? "Trail Guide, Parking & Dog Rules" : "Trail Guide & Dog Rules")
+    : (parking ? "Hours, Parking & Dog Rules" : "Hours & Dog Rules");
+  const sn = n.replace(/\s*\([^)]*\)\s*$/, ""); // "ʻAiea Loop Trail (Keaiwa Heiau ...)" -> "ʻAiea Loop Trail"
   return fitTitle(
-    `${n}, ${isle.name}: ${suffix}`,
+    `${n}, ${where}: ${suffix}`,
     `${n}: ${suffix}`,
-    `${n}: ${short}`,
+    `${n}, ${where}: Dog Rules & Map`,
+    `${sn}, ${where}: ${suffix}`,
+    `${sn}: ${suffix}`,
+    `${n}: Hours & Dog Rules`,
+    `${sn}, ${where}: Dog Rules & Map`,
     `${n}: Dog Rules`,
     n
   );
@@ -193,16 +209,23 @@ function placeTitle(p, isle) {
 function placeDescription(p, isle) {
   // "Central Oahu, Oʻahu" reads as a stutter: drop the island when the region already names it.
   const fold = (x) => String(x).normalize("NFD").replace(/[\u0300-\u036f\u02BB'‘’]/g, "").toLowerCase();
-  const where = p.region && fold(p.region).includes(fold(isle.key))
-    ? p.region
-    : `${p.region ? p.region + ", " : ""}${isle.name}`;
-  const lead =
-    p.type === "off-leash" ? `${p.name} in ${where} is an off-leash dog park.`
-    : p.category === "patio" ? `${p.name} in ${where} welcomes dogs on its outdoor patio.`
-    : p.uncertain ? `Leashed dogs are allowed at ${p.name} in ${where}, with conditions.`
-    : `Yes, leashed dogs are allowed at ${p.name} in ${where}.`;
-  const hours = p.hours ? ` Hours: ${p.hours.replace(/\.$/, "")}.` : "";
-  return clamp(`${lead}${hours} Dog rules, amenities, directions and a map.`);
+  const town = placeTown(p);
+  const where = town || (p.region && fold(p.region).includes(fold(isle.key)) ? p.region : `${p.region ? p.region + ", " : ""}${isle.name}`);
+  if (p.type === "off-leash" || p.category === "patio") {
+    const lead = p.type === "off-leash"
+      ? `${p.name} in ${where} is an off-leash dog park.`
+      : `${p.name} in ${where} welcomes dogs on its outdoor patio.`;
+    const hours = p.hours ? ` Hours: ${p.hours.replace(/\.$/, "")}.` : "";
+    return clamp(`${lead}${hours} Dog rules, amenities, directions and a map.`);
+  }
+  const ams = (p.amenities || []).filter((a) => !/^no /i.test(a)).slice(0, 4)
+    .map((a) => a.charAt(0).toLowerCase() + a.slice(1));
+  const amText = ams.length > 1 ? `${ams.slice(0, -1).join(", ")} and ${ams[ams.length - 1]}` : ams[0] || "";
+  const kind = p.category === "beach" ? "Beach" : p.category === "trail" ? "Trail" : "Park";
+  const lead = amText ? `${kind} in ${where} with ${amText}.` : `${kind} in ${where}.`;
+  const dogs = p.uncertain ? "Leashed dogs allowed, with conditions." : "Leashed dogs are allowed.";
+  const hours = p.hours && p.hours.length < 60 ? ` Hours: ${p.hours.replace(/\.$/, "")}.` : "";
+  return clamp(`${p.name}: ${lead.charAt(0).toLowerCase() + lead.slice(1)} ${dogs}${hours} Directions and a map.`);
 }
 /* Belt and braces for any data text that reaches a meta tag. */
 function noDash(s) {
