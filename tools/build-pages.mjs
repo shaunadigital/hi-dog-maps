@@ -270,7 +270,7 @@ function page({ title, description, canonical, body, jsonld = [], breadcrumb, sc
 <link rel="preconnect" href="https://upload.wikimedia.org" />
 <link rel="preload" href="/fonts/readex-pro-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="/fonts/readex-pro-latin-ext.woff2?v=1" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="/css/pages.css?v=10" />
+<link rel="stylesheet" href="/css/pages.css?v=12" />
 ${ld}
 </head>
 <body>
@@ -307,7 +307,8 @@ ${body}
   </nav>
   <p class="foot-note">
     Rules, hours and access change without notice. Posted signs on site always win over
-    anything on this map. <a href="/rules/">Read the rules &amp; safety guide</a>.
+    anything on this map. <a href="/rules/">Read the rules &amp; safety guide</a> ·
+    <a href="/rules/bringing-your-dog-to-hawaii/">Bringing your dog to Hawaiʻi</a>.
   </p>
   <p class="foot-credit"><a class="thread-credit" href="https://shauna.digital" target="_blank" rel="noopener" aria-label="Built with love by shauna.digital">Built with <svg class="thread-credit__heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg> by shauna.digital</a></p>
 </footer>
@@ -671,7 +672,7 @@ ${hubMap(list, `dog-friendly places on ${isle.name}`, `/?island=${encodeURICompo
   <h2>The rule on ${esc(isle.name)}</h2>
   <p>${rules.summary}</p>
   ${rules.detail.map((d) => `<p>${d}</p>`).join("\n  ")}
-  <p><a href="/rules/">Full rules &amp; safety guide, island by island →</a></p>
+  <p><a href="/rules/${isle.slug}/">${esc(isle.name)} dog rules at a glance →</a></p>
 </section>
 
 ${byCat
@@ -990,7 +991,7 @@ function rulesPage() {
     },
     {
       q: "What is the leash law in Hawaiʻi?",
-      a: "There is no single statewide leash length; each county sets its own. Maui County's maximum is 10 feet; Hawaiʻi County Code § 4-4-29 sets 6 feet; National Park Service land also uses 6 feet. Where dogs are permitted at all, they must be leashed unless you are inside a fenced off-leash dog park."
+      a: "There is no single statewide leash length; each county sets its own: 8 feet on Oʻahu and Kauaʻi, 10 feet in Maui County, and 6 feet on Hawaiʻi Island (Hawaiʻi County Code § 4-4-29). National Park Service land also uses 6 feet. Where dogs are permitted at all, they must be leashed unless you are inside a fenced off-leash dog park. <a href=\"/rules/leash-laws/\">Compare every county</a>."
     },
     {
       q: "Are dogs allowed at Hawaiʻi restaurants?",
@@ -1011,6 +1012,11 @@ function rulesPage() {
 <p class="lede">Every county sets its own rules, and they genuinely contradict each other: what's
 fine on Maui can be an offence on Kauaʻi. Here's what carries across the whole state, and what
 changes island by island.</p>
+<nav class="jump" aria-label="Rules guides"><ul class="chips">
+  ${ISLANDS.map((i) => `<li><a href="/rules/${i.slug}/">${i.name} rules</a></li>`).join("\n  ")}
+  <li><a href="/rules/leash-laws/">Leash laws by county</a></li>
+  <li><a href="/rules/bringing-your-dog-to-hawaii/">Bringing your dog to Hawaiʻi</a></li>
+</ul></nav>
 
 <section class="panel panel-warn">
   <h2>${icon("warning", 20, "fill")}Before you go</h2>
@@ -1111,7 +1117,265 @@ ${faqBlock(qas)}
   });
 }
 
+/* ---------- Rules guides (Dec 2026) ----------
+   /rules/ was the site's best page in Search Console (15 of 96 November
+   clicks) and people search the rule itself: "hawaii leash law", "can dogs go
+   on beaches maui". These pages answer that directly, one per island plus a
+   county comparison and an arrival guide. Every fact cites its source in
+   RULE_SOURCES; nothing here is inferred. Checked Dec 2026. */
+const RULE_SOURCES = {
+  honLeash: { label: "Revised Ordinances of Honolulu, Ch. 7 Art. 4 (8 ft leash)", url: "https://www.honolulu.gov/dpr/wp-content/uploads/sites/34/2024/04/DOGS-IN-PUBLIC-PARKS.pdf" },
+  honParks: { label: "City & County of Honolulu, Dept. of Parks & Recreation: dog parks", url: "https://www.honolulu.gov/dpr/dog-parks/" },
+  honChip: { label: "Hawaiian Humane: Oʻahu dropped dog licenses for microchips (July 2020)", url: "https://hawaiianhumane.org/helpie_faq/do-i-have-to-also-get-a-license-for-my-dog-on-o%ca%bbahu/" },
+  mauiLeash: { label: "Maui Humane Society: Maui County animal laws (10 ft leash)", url: "https://www.mauihumanesociety.org/services/maui-county-animal-laws/" },
+  mauiLicense: { label: "Maui County: dog registration and licenses", url: "https://www.mauicounty.gov/2267/Dog-Registration-and-Licenses" },
+  kauaiCode: { label: "Kauaʻi County Code, Chapter 22 (leash, dog parks)", url: "https://ecode360.com/KA4947" },
+  kauaiChip: { label: "Kauaʻi Humane Society: microchips replaced county licenses (June 2021)", url: "https://kauaihumanesociety.salsalabs.org/june2021monthlynewsletter" },
+  hawCode: { label: "Hawaiʻi County Code, Chapter 4 (§ 4-3-5, § 4-4-29)", url: "https://www.hawaiicounty.gov/home/showpublisheddocument?id=12" },
+  hawLicense: { label: "Hawaiʻi County: dog licensing", url: "https://hawaiicounty.gov/departments/animal-control/dog-licensing" },
+  statePets: { label: "Hawaiʻi Division of State Parks: park rules", url: "https://dlnr.hawaii.gov/dsp/park-rules/" },
+  stateChip: { label: "Hawaiʻi Revised Statutes § 143-2 (license or microchip)", url: "https://data.capitol.hawaii.gov/hrscurrent/Vol03_Ch0121-0200D/HRS0143/HRS_0143-0002.htm" },
+  doh: { label: "Hawaiʻi Dept. of Health: dogs in outdoor dining areas (Aug 24, 2025)", url: "https://health.hawaii.gov/san/files/2025/08/Outdoor-Dog-Dining-Handout.pdf" },
+  aqs: { label: "Hawaiʻi Dept. of Agriculture: Animal Quarantine information", url: "https://dab.hawaii.gov/ai/aqs-info/" },
+  aqsFaq: { label: "Hawaiʻi Dept. of Agriculture: 5 Day Or Less program FAQ", url: "https://dab.hawaii.gov/ai/?p=2001" },
+  hipop: { label: "Hawaiʻi Pet Owner Portal (apply online)", url: "https://hipop.ais.hawaii.gov/" }
+};
+const PATIO_RULE = "Allowed on outdoor patios that choose to welcome dogs, under the state food-code change of August 24, 2025.";
+const ISLAND_FACTS = {
+  Oahu: {
+    restaurantsShort: "Yes, where the restaurant allows it", idShort: "Microchip (no license since 2020)",
+    leash: "8 feet", cite: "Revised Ordinances of Honolulu, Chapter 7",
+    parks: "Only at the 72 parks on the City's designated on-leash list (expanded February 2026).",
+    beaches: "Only at designated beach parks. At some, dogs are allowed only on wet sand below the high-tide line.",
+    restaurants: PATIO_RULE,
+    id: "Microchip required. Oʻahu stopped issuing dog licenses on July 1, 2020.",
+    sources: ["honLeash", "honParks", "honChip", "doh"]
+  },
+  Maui: {
+    restaurantsShort: "Yes, where the restaurant allows it", idShort: "License and microchip",
+    leash: "10 feet", cite: "Maui County Code § 6.04.040",
+    parks: "Leashed dogs are allowed in county parks.",
+    beaches: "Leashed dogs are allowed on county beaches.",
+    restaurants: PATIO_RULE,
+    id: "County dog license (through the Maui Humane Society) plus a microchip.",
+    sources: ["mauiLeash", "mauiLicense", "doh"]
+  },
+  Kauai: {
+    restaurantsShort: "Yes, where the restaurant allows it", idShort: "Microchip (no license since 2021)",
+    leash: "8 feet", cite: "Kauaʻi County Code, Chapter 22",
+    parks: "Closed to dogs except the designated dog park at Wailua Homesteads (§ 22-18.3) and by permit.",
+    beaches: "County beach parks are closed to dogs. The Ke Ala Hele Makalae coastal path allows leashed dogs.",
+    restaurants: PATIO_RULE + " Kauaʻi has no county ban.",
+    id: "Microchip required. Kauaʻi replaced dog licenses with microchips in June 2021.",
+    sources: ["kauaiCode", "kauaiChip", "doh"]
+  },
+  "Hawaii Island": {
+    restaurantsShort: "Not allowed (§ 4-3-5)", idShort: "License and microchip",
+    leash: "6 feet", cite: "Hawaiʻi County Code § 4-4-29",
+    parks: "Leashed dogs are allowed in county parks.",
+    beaches: "Banned from every county beach park, even on a leash (§ 4-3-5).",
+    restaurants: "Not allowed. § 4-3-5 bans dogs anywhere food is sold, including restaurant patios.",
+    id: "County dog license every two years ($2.10 sterilized, $6.10 not) plus a microchip.",
+    sources: ["hawCode", "hawLicense"]
+  }
+};
+const sourceList = (keys) => `<ul class="prose-list source-list">${keys.map((k) => `<li><a href="${RULE_SOURCES[k].url}" target="_blank" rel="noopener">${esc(RULE_SOURCES[k].label)}</a></li>`).join("")}</ul>`;
+const factRows = (f) => [
+  ["Leash length", `${f.leash} maximum (${esc(f.cite)})`],
+  ["County parks", esc(f.parks)],
+  ["County beaches", esc(f.beaches)],
+  ["Restaurant patios", esc(f.restaurants)],
+  ["License or microchip", esc(f.id)],
+  ["State parks", "Closed to dogs on beaches, in campgrounds, pavilions and swimming areas, on every island."]
+];
+
+function rulesIslandPage(isle) {
+  const f = ISLAND_FACTS[isle.key];
+  const rules = ISLAND_RULES[isle.key];
+  const list = PARKS.filter((p) => p.island === isle.key);
+  const dogParks = list.filter((p) => p.category === "dog-park").sort((a, b) => a.name.localeCompare(b.name));
+  const url = `/rules/${isle.slug}/`;
+  const trail = [{ name: "Home", url: "/" }, { name: "Rules & safety", url: "/rules/" }, { name: isle.name, url }];
+  const beachesHref = BEACH_ISLANDS.includes(isle.key) ? `/${isle.slug}/beaches/` : `/${isle.slug}/#beaches`;
+  const qas = [
+    { q: `What is the leash law on ${isle.name}?`, a: `Dogs must be on a leash no longer than ${f.leash} in public places (${f.cite}), except inside a fenced off-leash dog park.` },
+    { q: `Are dogs allowed on beaches on ${isle.name}?`, a: `${f.beaches} State-park beaches are closed to dogs on every island.` },
+    { q: `Can I take my dog to restaurants on ${isle.name}?`, a: f.restaurants },
+    { q: `Where can dogs go off leash on ${isle.name}?`, a: dogParks.length ? `Only inside a fenced dog park. ${isle.name} has ${dogParks.length}: ${andList(dogParks.map(linkName))}.` : `There are no public off-leash dog parks on ${isle.name}.` },
+    { q: `Does my dog need a license on ${isle.name}?`, a: f.id }
+  ];
+  const body = `
+<h1>Dog Rules on ${esc(isle.name)}</h1>
+<p class="lede">${rules.summary}</p>
+
+<section class="panel panel-dogs">
+  <h2>${esc(isle.name)} at a glance</h2>
+  <div class="table-wrap"><table class="facts">
+    <tbody>${factRows(f).map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join("")}</tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>How it works on ${esc(isle.name)}</h2>
+  ${rules.detail.map((d) => `<p>${d}</p>`).join("\n  ")}
+</section>
+
+<section class="hub-group">
+  <h2>Find a spot on ${esc(isle.name)}</h2>
+  <ul class="chips jump-list">
+    <li><a href="/${isle.slug}/">All ${list.length} places</a></li>
+    ${dogParks.length ? `<li><a href="/${isle.slug}/#dog-parks">Dog parks</a></li>` : ""}
+    ${list.some((p) => p.category === "beach") ? `<li><a href="${beachesHref}">Beaches</a></li>` : ""}
+    ${list.some((p) => p.category === "trail") ? `<li><a href="/${isle.slug}/#trails">Trails</a></li>` : ""}
+    ${list.some((p) => p.category === "patio") ? `<li><a href="/${isle.slug}/#patios">Restaurant patios</a></li>` : ""}
+  </ul>
+</section>
+
+${faqBlock(qas)}
+
+<section class="rules-note">
+  <h2>Sources</h2>
+  <p>Checked December 2026. Posted signs on site always win over anything here.</p>
+  ${sourceList([...f.sources, "statePets"])}
+  <p><a href="/rules/leash-laws/">Compare all four counties</a> · ${ISLANDS.filter((i) => i.key !== isle.key).map((i) => `<a href="/rules/${i.slug}/">${i.name} rules</a>`).join(" · ")}</p>
+</section>`;
+  return page({
+    title: fitTitle(`Dog Rules on ${isle.name}: Leash Law, Beaches & Parks`, `${isle.name} Dog Rules: Leash Law & Beaches`),
+    description: noDash(clamp(`${isle.name} dog rules in plain English: ${f.leash} leash law, where dogs can go on beaches and in parks, dog parks, restaurant patios and license rules.`)),
+    canonical: url,
+    breadcrumb: crumbs(trail),
+    jsonld: [breadcrumbLd(trail), faqLd(qas)],
+    body
+  });
+}
+
+function leashLawsPage() {
+  const url = "/rules/leash-laws/";
+  const trail = [{ name: "Home", url: "/" }, { name: "Rules & safety", url: "/rules/" }, { name: "Leash laws", url }];
+  const cols = [["leash", "Max leash"], ["parks", "County parks"], ["beaches", "County beaches"], ["restaurantsShort", "Restaurant patios"], ["idShort", "License or microchip"]];
+  const qas = [
+    { q: "Is there a statewide leash law in Hawaiʻi?", a: "No. Each county writes its own. The maximum leash is 8 feet on Oʻahu and Kauaʻi, 10 feet in Maui County and 6 feet on Hawaiʻi Island." },
+    { q: "Can I use a retractable leash in Hawaiʻi?", a: "Only if it stays within your county's maximum: 6 feet on Hawaiʻi Island, 8 feet on Oʻahu and Kauaʻi, 10 feet on Maui. Lock it at or under that length." },
+    { q: "Do dogs need to be microchipped in Hawaiʻi?", a: "Yes. State law requires a license or microchip, and every county now requires a microchip. Maui County and Hawaiʻi County also still require a dog license." },
+    { q: "Where can dogs be off leash in Hawaiʻi?", a: `Only inside fenced off-leash dog parks. This map lists ${PARKS.filter((p) => p.category === "dog-park").length}; see <a href="/dog-parks/">every dog park</a>.` }
+  ];
+  const body = `
+<h1>Hawaiʻi Leash Laws by County</h1>
+<p class="lede">Hawaiʻi has no statewide leash law. Each county sets its own leash length, and the rules for parks, beaches and restaurants change from island to island.</p>
+
+<div class="table-wrap">
+  <table class="compare law-table">
+    <thead><tr><th scope="col">County</th>${cols.map(([, h]) => `<th scope="col">${h}</th>`).join("")}</tr></thead>
+    <tbody>
+    ${ISLANDS.map((i) => {
+      const f = ISLAND_FACTS[i.key];
+      return `<tr><th scope="row"><a href="/rules/${i.slug}/">${i.name}</a><span class="dim">${esc(f.cite)}</span></th>${cols.map(([k, h]) => `<td data-label="${h}">${k === "leash" ? `<strong>${f.leash}</strong>` : esc(f[k])}</td>`).join("")}</tr>`;
+    }).join("\n    ")}
+    </tbody>
+  </table>
+</div>
+
+<section>
+  <h2>Rules that apply everywhere</h2>
+  <ul class="prose-list">
+    <li><strong>State parks:</strong> pets are not allowed on beaches, in campgrounds, pavilions, swimming areas or lodges in any Hawaiʻi state park.</li>
+    <li><strong>Microchips:</strong> state law requires every dog to be licensed or microchipped, and all four counties now require a microchip.</li>
+    <li><strong>Restaurants:</strong> since August 24, 2025, the state food code lets restaurants allow dogs in outdoor dining areas if they choose to. Hawaiʻi County's own code still bans dogs anywhere food is sold.</li>
+    <li><strong>Off leash:</strong> only inside fenced off-leash dog parks, and dogs must be leashed walking to and from the gate.</li>
+  </ul>
+</section>
+
+${faqBlock(qas)}
+
+<section class="rules-note">
+  <h2>Sources</h2>
+  <p>Checked December 2026. Posted signs on site always win over anything here.</p>
+  ${sourceList(["honLeash", "mauiLeash", "kauaiCode", "hawCode", "statePets", "stateChip", "doh"])}
+</section>`;
+  return page({
+    title: "Hawaiʻi Dog Leash Laws by County: Lengths & Rules",
+    description: noDash(clamp("Hawaiʻi has no statewide leash law. Compare all four counties: 8 ft on Oʻahu and Kauaʻi, 10 ft on Maui, 6 ft on Hawaiʻi Island, plus beach, park and restaurant rules.")),
+    canonical: url,
+    breadcrumb: crumbs(trail),
+    jsonld: [breadcrumbLd(trail), faqLd(qas)],
+    body
+  });
+}
+
+function bringingDogPage() {
+  const url = "/rules/bringing-your-dog-to-hawaii/";
+  const trail = [{ name: "Home", url: "/" }, { name: "Rules & safety", url: "/rules/" }, { name: "Bringing your dog", url }];
+  const qas = [
+    { q: "Does my dog have to go into quarantine in Hawaiʻi?", a: "Not if you qualify for the state's 5 Day Or Less program. Dogs that meet every requirement can be released at the airport after inspection. Dogs that don't qualify can be held for up to 120 days." },
+    { q: "How long does it take to qualify?", a: "Plan on several months. FAVN blood test results can take 1 to 2 months, and your dog must arrive at least 30 days after a passing test and at least 30 days after its most recent rabies vaccine." },
+    { q: "How much does it cost to bring a dog to Hawaiʻi?", a: "State fees: $185 for direct airport release in Honolulu ($244 if documents arrive late), $244 for the 5 Day Or Less program, and $165 for a Neighbor Island Inspection Permit to land in Kona, Kahului or Līhuʻe. Vet visits, the blood test and airfare are extra." },
+    { q: "Can my dog fly into Maui, Kauaʻi or Kona instead of Honolulu?", a: "Yes, with a Neighbor Island Inspection Permit and a prior booking with an approved local veterinarian. Documents are due at least 30 days ahead, instead of 10 for Honolulu." }
+  ];
+  const body = `
+<h1>Bringing Your Dog to Hawaiʻi</h1>
+<p class="lede">Hawaiʻi is rabies-free, so every arriving dog goes through the state's quarantine program. Done right, that means a short inspection at the airport and your dog walks out with you the same day.</p>
+
+<section class="panel panel-warn">
+  <h2>${icon("warning", 20, "fill")}Start months ahead</h2>
+  <p>The blood test results alone can take 1 to 2 months, and your dog can't arrive until at least 30 days after a passing result. Arriving early can mean up to 120 days in quarantine.</p>
+</section>
+
+<section>
+  <h2>What your dog needs</h2>
+  <ol class="prose-list">
+    <li><strong>A working microchip</strong>, scanned at every vet visit so it matches the paperwork.</li>
+    <li><strong>Two rabies vaccinations</strong>, with original certificates for the two most recent.</li>
+    <li><strong>A passing FAVN rabies blood test</strong> from an approved lab: Auburn University, the University of Missouri, or the DoD lab for military families. Kansas State's test is not accepted. Results can take 1 to 2 months.</li>
+    <li><strong>A 30-day wait</strong> after the passing blood test and after the most recent rabies vaccine.</li>
+    <li><strong>A health certificate</strong> from your vet, including the New World screwworm inspection statement the state now requires.</li>
+    <li><strong>Your application and documents</strong> to the Animal Quarantine Station at least 10 days before arrival (30 days for Kona, Kahului or Līhuʻe). You can apply online through the <a href="${RULE_SOURCES.hipop.url}" target="_blank" rel="noopener">Hawaiʻi Pet Owner Portal</a>.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>State fees</h2>
+  <div class="table-wrap"><table class="facts">
+    <tbody>
+      <tr><th scope="row">Direct airport release, Honolulu</th><td>$185 ($244 if documents arrive late)</td></tr>
+      <tr><th scope="row">5 Day Or Less program</th><td>$244</td></tr>
+      <tr><th scope="row">Neighbor Island Inspection Permit (Kona, Kahului, Līhuʻe)</th><td>$165</td></tr>
+      <tr><th scope="row">Arriving before your eligible date</th><td>$244 plus $14.30 per day early</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Fees per pet, from the Hawaiʻi Department of Agriculture. Vet visits, the blood test and airfare are separate.</p>
+</section>
+
+<section class="panel cta-panel">
+  <h2>${icon("clock", 20)}Get your dates right the first time</h2>
+  <p>The hardest part is the timing: one date out of order and your dog misses airport release. <strong>PetReady Hawaiʻi</strong> builds a dated schedule from your first vet visit to flight day and estimates the earliest safe date to book your flight. The timeline is free. PetReady is made by the same person as this map; the Animal Quarantine Station makes every decision.</p>
+  <p><a class="btn btn-primary" href="https://petreadyhawaii.com/plan" target="_blank" rel="noopener">Build your free timeline</a></p>
+</section>
+
+<section>
+  <h2>Once you land</h2>
+  <p>Every county sets its own leash and beach rules. Read the rules for the island you're staying on before your first walk:</p>
+  <ul class="chips jump-list">${ISLANDS.map((i) => `<li><a href="/rules/${i.slug}/">${i.name}</a></li>`).join("")}</ul>
+</section>
+
+${faqBlock(qas)}
+
+<section class="rules-note">
+  <h2>Sources</h2>
+  <p>Checked December 2026. Requirements change, so confirm with the Animal Quarantine Station before you book.</p>
+  ${sourceList(["aqs", "aqsFaq", "hipop"])}
+</section>`;
+  return page({
+    title: "Bringing a Dog to Hawaiʻi: Quarantine Rules & Fees",
+    description: noDash(clamp("How to bring your dog to Hawaiʻi without quarantine: the 5 Day Or Less program, microchip, rabies shots, FAVN test, 30-day wait, deadlines and state fees.")),
+    canonical: url,
+    breadcrumb: crumbs(trail),
+    jsonld: [breadcrumbLd(trail), faqLd(qas)],
+    body
+  });
+}
+
 /* ---------- Browse hub ---------- */
+
 /* The crawl path. Every place page is reachable from an island hub, and every
    hub from here — so nothing depends on the sitemap alone to be discovered. */
 function browsePage() {
@@ -1257,6 +1521,14 @@ for (const key of BEACH_ISLANDS) {
 }
 write("rules/index.html", rulesPage());
 urls.push({ loc: "/rules/", pri: "0.9" });
+for (const isle of ISLANDS) {
+  write(`rules/${isle.slug}/index.html`, rulesIslandPage(isle));
+  urls.push({ loc: `/rules/${isle.slug}/`, pri: "0.8" });
+}
+write("rules/leash-laws/index.html", leashLawsPage());
+urls.push({ loc: "/rules/leash-laws/", pri: "0.8" });
+write("rules/bringing-your-dog-to-hawaii/index.html", bringingDogPage());
+urls.push({ loc: "/rules/bringing-your-dog-to-hawaii/", pri: "0.8" });
 write("browse/index.html", browsePage());
 urls.push({ loc: "/browse/", pri: "0.6" });
 

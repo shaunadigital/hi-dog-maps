@@ -511,3 +511,25 @@ table.compare td:nth-child(2) { min-width: 190px; }
 }
 .share-form input[type=file]::file-selector-button:hover { background: rgba(14, 116, 144, 0.2); }
 .share-form input[type=file] { color: var(--ink-soft); }
+
+/* ---------- Rules guides (Dec 2026) ---------- */
+table.facts th[scope="row"] { width: 34%; vertical-align: top; }
+table.facts td { vertical-align: top; }
+.jump-list li { padding: 0; background: none; }
+.jump-list a {
+  display: inline-block; padding: 5px 13px; border-radius: 999px;
+  background: rgba(14, 116, 144, 0.09); color: var(--ocean-deep);
+  text-decoration: none; font-size: 14px; font-weight: var(--w-ui);
+}
+.jump-list a:hover { background: rgba(14, 116, 144, 0.17); }
+.cta-panel { background: #eef7f9; border-color: rgba(14, 116, 144, 0.25); }
+.cta-panel .btn { margin-top: 4px; }
+.source-list { font-size: 14.5px; }
+.law-table td { min-width: 0; font-size: 14px; }
+table.compare.law-table td:nth-child(2) { min-width: 0; width: 1%; white-space: nowrap; }
+.law-table th[scope="row"] { min-width: 120px; }
+@media (max-width: 620px) {
+  table.facts th[scope="row"] { width: auto; }
+  table.law-table tr { grid-template-columns: 1fr; }
+  table.law-table td[data-label]::before { margin-bottom: 1px; }
+}
