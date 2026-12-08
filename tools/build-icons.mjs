@@ -37,7 +37,9 @@ const PHOSPHOR = [
   "car", "toilet", "shower", "soccer-ball", "umbrella-simple", "picnic-table", "chair", "tent", "drop",
   "lifebuoy", "path", "basketball", "tennis-ball", "barbell",
   // rules guide
-  "books", "compass"
+  "books", "compass",
+  // share a photo
+  "camera"
 ];
 
 const inner = (svg) => svg.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "").trim();

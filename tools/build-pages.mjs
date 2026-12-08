@@ -270,7 +270,7 @@ function page({ title, description, canonical, body, jsonld = [], breadcrumb, sc
 <link rel="preconnect" href="https://upload.wikimedia.org" />
 <link rel="preload" href="/fonts/readex-pro-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="/fonts/readex-pro-latin-ext.woff2?v=1" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="/css/pages.css?v=9" />
+<link rel="stylesheet" href="/css/pages.css?v=10" />
 ${ld}
 </head>
 <body>
@@ -512,6 +512,8 @@ function placePage(p) {
     <a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=${p.lat},${p.lng}" target="_blank" rel="noopener">${icon("navigation-arrow", 18)}Get directions</a>
   </div>
 
+  ${shareBlock(p)}
+
   <section class="rules-note">
     <h2>Dog rules on ${esc(isle.name)}</h2>
     <p>${ISLAND_RULES[p.island].summary}</p>
@@ -532,8 +534,45 @@ function placePage(p) {
     canonical: p._url,
     breadcrumb: crumbs(trail),
     jsonld: [placeLd, breadcrumbLd(trail), faqLd(qas)],
+    scripts: `<script src="/js/photo-share.js?v=1" defer></script>`,
     body
   });
+}
+
+/* "Share your photo" (Dec 2026). Only 60 of 308 places have a free-licensed
+   photo, and Wikimedia has almost nothing for neighborhood and dog parks, so
+   visitors fill the gap. Submissions go to a Google Apps Script inbox
+   (tools/photo-inbox.gs), not straight onto the site; each one carries the
+   sender's permission and is approved before it's added. */
+function shareBlock(p) {
+  const lead = p.photo
+    ? `Been to ${esc(p.name)} with your dog? Send us your photo and we'll credit you and your pup.`
+    : `No one has shared a photo of ${esc(p.name)} yet. Been here with your dog? Yours could be the first, with credit to you and your pup.`;
+  return `<section class="panel share" id="share">
+    <h2>${icon("camera", 18)}Share your photo</h2>
+    <p>${lead}</p>
+    <details>
+      <summary class="btn">Add a photo</summary>
+      <form id="share-form" class="share-form" data-slug="${p._slug}" data-place="${esc(p.name)}" novalidate>
+        <label class="share-file">
+          <span>Your photo</span>
+          <input type="file" name="photo" accept="image/*" required />
+        </label>
+        <img id="share-preview" class="share-preview" alt="" hidden />
+        <div class="share-row">
+          <label><span>Your first name</span><input type="text" name="name" autocomplete="given-name" maxlength="60" required /></label>
+          <label><span>Your dog's name <em>(optional)</em></span><input type="text" name="dog" maxlength="60" /></label>
+        </div>
+        <label><span>Email</span><input type="email" name="email" autocomplete="email" maxlength="120" required />
+          <small>Only used if we have a question about your photo. Never shared.</small></label>
+        <label class="hp" aria-hidden="true"><span>Website</span><input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+        <label class="share-consent"><input type="checkbox" name="consent" required />
+          <span>I took this photo, and Hawaiʻi Dog Map can post it with my name.</span></label>
+        <button class="btn btn-primary" type="submit">Send photo</button>
+        <p id="share-status" class="share-status" role="status" hidden></p>
+      </form>
+    </details>
+  </section>`;
 }
 
 /* ---------- Hub helpers (Dec 2026) ----------

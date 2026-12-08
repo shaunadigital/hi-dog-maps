@@ -476,3 +476,38 @@ table.compare td:nth-child(2) { min-width: 190px; }
     content: attr(data-label); display: block; font-size: 11.5px; color: var(--ink-soft); font-weight: var(--w-ui);
   }
 }
+
+/* ---------- Share your photo (Dec 2026) ---------- */
+.share { margin-top: 26px; }
+.share details { margin-top: 10px; }
+.share summary { list-style: none; cursor: pointer; display: inline-block; }
+.share summary::-webkit-details-marker { display: none; }
+.share details[open] summary { display: none; }
+.share-form { display: grid; gap: 12px; margin-top: 4px; }
+.share-form label { display: grid; gap: 4px; font-size: 14.5px; font-weight: var(--w-ui); }
+.share-form label em { font-style: normal; font-weight: var(--w-light, 300); color: var(--ink-soft); }
+.share-form small { color: var(--ink-soft); font-weight: var(--w-light, 300); font-size: 13px; }
+.share-form input[type=text], .share-form input[type=email] {
+  font: inherit; font-weight: 400; padding: 10px 12px; border: 1px solid var(--rule);
+  border-radius: 10px; background: #fff; width: 100%; box-sizing: border-box;
+}
+.share-form input[type=file] { font: inherit; font-size: 14px; }
+.share-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 620px) { .share-row { grid-template-columns: 1fr; } }
+.share-preview { max-width: 100%; max-height: 260px; border-radius: 10px; object-fit: cover; justify-self: start; }
+.share-consent { grid-template-columns: auto 1fr !important; align-items: start; gap: 10px !important; font-weight: 400 !important; }
+.share-consent input { margin-top: 4px; width: 18px; height: 18px; }
+.share-form button { justify-self: start; border: 0; cursor: pointer; }
+.share-form button:disabled { opacity: 0.6; cursor: wait; }
+.share-status { margin: 0; font-size: 15px; }
+.share-status.is-ok { color: #15803d; font-weight: var(--w-ui); }
+.share-status.is-error { color: var(--sunset); }
+.hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.btn-primary:hover { background: linear-gradient(135deg, #0e7490, #0d9488); }
+.share-form input[type=file]::file-selector-button {
+  font: inherit; font-weight: var(--w-heading); font-size: 14.5px;
+  padding: 9px 16px; margin-right: 12px; border: 0; border-radius: 999px;
+  background: rgba(14, 116, 144, 0.12); color: var(--ocean-deep); cursor: pointer;
+}
+.share-form input[type=file]::file-selector-button:hover { background: rgba(14, 116, 144, 0.2); }
+.share-form input[type=file] { color: var(--ink-soft); }
