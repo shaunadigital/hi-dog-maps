@@ -1369,9 +1369,9 @@ function bringingDogPage() {
 </section>
 
 <section class="panel cta-panel">
-  <h2>${icon("clock", 20)}Get your dates right the first time</h2>
-  <p>The hardest part is the timing: one date out of order and your dog misses airport release. <strong>PetReady Hawaiʻi</strong> builds a dated schedule from your first vet visit to flight day and estimates the earliest safe date to book your flight. The timeline is free. PetReady is made by the same person as this map; the Animal Quarantine Station makes every decision.</p>
-  <p><a class="btn btn-primary" href="https://petreadyhawaii.com/plan" target="_blank" rel="noopener">Build your free timeline</a></p>
+  <h2>${icon("clock", 20)}A dated plan from first vet visit to flight day</h2>
+  <p>I built <strong>PetReady Hawaiʻi</strong> to date every State step for you, from the first vet visit to the day it's safe to book your flight. The Animal Quarantine Station makes every decision.</p>
+  <p><a class="btn btn-primary" href="https://petreadyhawaii.com/plan" target="_blank" rel="noopener">Build your free plan</a></p>
 </section>
 
 <section>
@@ -1489,10 +1489,8 @@ function homeBelow() {
   <div class="hb-inner">
     <button class="hb-back" type="button" id="back-to-map">${icon("map-trifold", 16)}Back to the map</button>
     <h2>Find a dog-friendly spot in Hawaiʻi</h2>
-    <p class="hb-lede">Hawaiʻi Dog Map lists ${n} places where you can bring your dog on Oʻahu, Maui, Kauaʻi and
-      Hawaiʻi Island: ${catCounts.map(({ c, n: k }) => phrase(c, k)).join(", ").replace(/, ([^,]*)$/, " and $1")}.
-      Every county sets its own dog rules, and they contradict each other, so each place lists its leash rule
-      and anything not officially confirmed is flagged.</p>
+    <p class="hb-lede">${n} places across four islands where your dog is welcome, each with its leash rule
+      and a flag on anything not officially confirmed.</p>
 
     <h3>Browse by island</h3>
     <ul class="hb-islands">
