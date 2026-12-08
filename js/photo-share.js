@@ -10,7 +10,7 @@
  * (no CORS preflight), which Apps Script web apps can't answer.
  */
 (function () {
-  var INBOX = "https://script.google.com/macros/s/INBOX_DEPLOYMENT_ID/exec";
+  var INBOX = "https://script.google.com/macros/s/AKfycbwdS-X9AtD5KFnlQ7xm_WArtOMmZppbwexQalHK1nnaXeLLj-2S0zY29iqQ7FRTtYGEZQ/exec";
   var MAX_SIDE = 1600;
 
   var form = document.getElementById("share-form");
