@@ -330,7 +330,10 @@
   }
 
   /* ---------- State + features ---------- */
-  const state = { filterType: "all", filterCat: "all", query: "", queryRaw: "" };
+  const state = { filterType: "all", filterCat: "all", openNow: false, query: "", queryRaw: "" };
+  // "Open now" (Dec 2026): js/hours.js reads the free-text hours; places it can't read are left out, not guessed.
+  const openNow = function (p) { return window.HDMHours ? HDMHours.isOpenNow(p) : null; };
+  const openBtn = document.getElementById("filter-open");
 
   // Folds macrons and the ʻokina out of both sides, so "kaneohe" finds
   // "Kāneʻohe" and "puuhonua" finds "Puʻuhonua": almost nobody types the
@@ -369,7 +372,8 @@
   function passesFilters(p) {
     const typeOk = state.filterType === "all" || p.type === state.filterType;
     const catOk = state.filterCat === "all" || p.category === state.filterCat;
-    return typeOk && catOk && matchesQuery(p);
+    const openOk = !state.openNow || openNow(p) === true;
+    return typeOk && catOk && openOk && matchesQuery(p);
   }
 
   function visibleParks() { return PARKS.filter(passesFilters); }
@@ -1203,7 +1207,8 @@
       const n = PARKS.filter(function (p) {
         const typeOk = t === "all" || p.type === t;
         const catOk = state.filterCat === "all" || p.category === state.filterCat;
-        return typeOk && catOk && matchesQuery(p);
+        const openOk = !state.openNow || openNow(p) === true;
+        return typeOk && catOk && openOk && matchesQuery(p);
       }).length;
       const el = btn.querySelector(".chip-count");
       if (el) el.textContent = " (" + n + ")";
@@ -1214,16 +1219,27 @@
       const n = PARKS.filter(function (p) {
         const catOk = c === "all" || p.category === c;
         const typeOk = state.filterType === "all" || p.type === state.filterType;
-        return catOk && typeOk && matchesQuery(p);
+        const openOk = !state.openNow || openNow(p) === true;
+        return catOk && typeOk && openOk && matchesQuery(p);
       }).length;
       const el = btn.querySelector(".chip-count");
       if (el) el.textContent = " (" + n + ")";
       btn.classList.toggle("chip-empty", n === 0);
     });
+    if (openBtn) {
+      const n = PARKS.filter(function (p) {
+        const typeOk = state.filterType === "all" || p.type === state.filterType;
+        const catOk = state.filterCat === "all" || p.category === state.filterCat;
+        return typeOk && catOk && openNow(p) === true && matchesQuery(p);
+      }).length;
+      const el = openBtn.querySelector(".chip-count");
+      if (el) el.textContent = " (" + n + ")";
+      openBtn.classList.toggle("chip-empty", n === 0 && !state.openNow);
+    }
   }
 
   function updateResetVisibility() {
-    const active = state.filterType !== "all" || state.filterCat !== "all" || !!state.query;
+    const active = state.filterType !== "all" || state.filterCat !== "all" || state.openNow || !!state.query;
     filterReset.hidden = !active;
     resetDivider.hidden = !active;
   }
@@ -1250,6 +1266,7 @@
     if (state.query) bits.push("“" + state.queryRaw + "”");
     if (state.filterCat !== "all") bits.push(CAT_PLURAL[state.filterCat] || state.filterCat);
     if (state.filterType !== "all") bits.push(TYPE_LABEL[state.filterType] || state.filterType);
+    if (state.openNow) bits.push("Open now");
     const filtered = bits.length > 0;
     filtersSummary.textContent = filtered ? bits.join(" · ") : "All places";
     if (filtersCount) filtersCount.textContent = " (" + count + ")";
@@ -1359,9 +1376,25 @@
     });
   });
 
+  if (openBtn) {
+    openBtn.addEventListener("click", function () {
+      state.openNow = !state.openNow;
+      openBtn.classList.toggle("active", state.openNow);
+      openBtn.setAttribute("aria-pressed", String(state.openNow));
+      refresh();
+      fitAll(true);
+      updateResetVisibility();
+      track("filter", { openNow: state.openNow });
+    });
+    // Places open and close while the page sits open; re-check every 5 minutes.
+    setInterval(function () { if (state.openNow) refresh(); else updateFilterCounts(); }, 5 * 60 * 1000);
+  }
+
   filterReset.addEventListener("click", function () {
     state.filterType = "all";
     state.filterCat = "all";
+    state.openNow = false;
+    if (openBtn) { openBtn.classList.remove("active"); openBtn.setAttribute("aria-pressed", "false"); }
     state.query = "";
     state.queryRaw = "";
     if (searchInput) searchInput.value = "";
@@ -1773,7 +1806,11 @@
     document.getElementById("modal-address").textContent = park.address || "";
     document.getElementById("modal-desc").textContent = park.description || "";
     document.getElementById("modal-dog-rules").textContent = park.dogRules || "";
-    document.getElementById("modal-hours").textContent = park.hours || "Check posted signs";
+    const hoursEl = document.getElementById("modal-hours");
+    const isOpen = openNow(park);
+    hoursEl.innerHTML = (isOpen === true ? '<span class="open-badge is-open">Open now</span> '
+      : isOpen === false ? '<span class="open-badge is-closed">Closed now</span> ' : "") +
+      escapeHtml(park.hours || "Check posted signs");
 
     document.getElementById("modal-badges").innerHTML =
       '<span class="tag ' + (park.type === "off-leash" ? "tag-offleash" : "tag-leashed") + '">' +

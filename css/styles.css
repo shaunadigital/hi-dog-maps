@@ -1571,3 +1571,11 @@ body.basemap-satellite .channel-label span { color: rgba(255, 255, 255, 0.7); te
 /* 360px and under: the Browse chip made the one-row bar overflow at 320px.
    The total is already in the header and the loading pill, so the count goes. */
 @media (max-width: 360px) { #filters-count { display: none; } }
+
+/* "Open now" status in the place panel (Dec 2026) */
+.open-badge {
+  display: inline-block; padding: 1px 8px; margin-right: 4px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 600; vertical-align: 1px;
+}
+.open-badge.is-open { background: rgba(21, 128, 61, 0.12); color: #15803d; }
+.open-badge.is-closed { background: rgba(120, 113, 108, 0.14); color: #57534e; }

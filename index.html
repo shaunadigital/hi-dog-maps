@@ -58,7 +58,7 @@
   <link rel="preload" href="/fonts/readex-pro-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/readex-pro-latin-ext.woff2?v=1" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
-  <link rel="stylesheet" href="css/styles.css?v=27" />
+  <link rel="stylesheet" href="css/styles.css?v=28" />
 </head>
 <body>
   <!-- Gradient defs for the paw-print markers, defined once and referenced by
@@ -180,6 +180,10 @@
       <button class="chip" data-filter-cat="beach"><span class="chip-icon" data-icon="beach"></span>Beaches<span class="chip-count"></span></button>
       <button class="chip" data-filter-cat="trail"><span class="chip-icon" data-icon="trail"></span>Trails<span class="chip-count"></span></button>
       <button class="chip" data-filter-cat="patio"><span class="chip-icon" data-icon="patio"></span>Patios<span class="chip-count"></span></button>
+    </div>
+    <div class="filter-divider" aria-hidden="true"></div>
+    <div class="filter-group" role="group" aria-label="Hours filter">
+      <button class="chip" id="filter-open" type="button" aria-pressed="false"><span data-ic="clock" data-w="both" data-size="15"></span>Open now<span class="chip-count"></span></button>
     </div>
     <div class="filter-divider" id="reset-divider" aria-hidden="true" hidden></div>
     <button class="chip chip-reset" id="filter-reset" hidden>&times; Reset</button>
@@ -444,6 +448,7 @@
   <script src="js/track.js?v=2"></script>
   <script src="js/icons.js?v=1"></script>
   <script src="js/parks-data.js?v=13"></script>
-  <script src="js/app.js?v=24"></script>
+  <script src="js/hours.js?v=1"></script>
+  <script src="js/app.js?v=25"></script>
 </body>
 </html>
