@@ -1,5 +1,5 @@
 /**
- * Hawaiʻi Dog Map: "Share a photo" inbox.
+ * Hawaiʻi Dog Map: "Share a photo" and "Report a change" inbox.
  *
  * Lives as a Google Apps Script web app in the hello@shauna.digital account.
  * The site's place pages POST a resized JPEG here; this saves it to a Drive
@@ -52,6 +52,61 @@ function doGet() {
   return json({ ok: true, service: "Hawaiʻi Dog Map photo inbox" });
 }
 
+function underCap(kind) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  const props = PropertiesService.getScriptProperties();
+  const today = Utilities.formatDate(new Date(), "Pacific/Honolulu", "yyyy-MM-dd");
+  const key = (kind === "report" ? "REPORTS_" : "COUNT_") + today;
+  const count = Number(props.getProperty(key) || 0);
+  const ok = count < DAILY_CAP;
+  if (ok) props.setProperty(key, String(count + 1));
+  lock.releaseLock();
+  return ok;
+}
+
+const REPORT_TOPICS = ["Hours", "Dog rules", "Closed or gone", "Location or address", "Something else"];
+
+/* "Report a change" (Dec 2026): a visitor says a listing is out of date. */
+function handleReport(d, clean) {
+  const slug = clean(d.slug, 120).replace(/[^a-z0-9-]/g, "");
+  const place = clean(d.place, 140);
+  const topic = REPORT_TOPICS.indexOf(d.topic) >= 0 ? d.topic : "";
+  const details = String(d.details || "").replace(/[\u0000-\u0008\u000b-\u001f<>]/g, "").trim().slice(0, 1500);
+  const email = clean(d.email, 120);
+  if (!slug || !place || !topic || details.length < 3) return json({ ok: false, error: "missing" });
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: "missing" });
+  if (!underCap("report")) return json({ ok: false, error: "busy" });
+
+  const props = PropertiesService.getScriptProperties();
+  const ss = SpreadsheetApp.openById(props.getProperty("SHEET_ID"));
+  let sh = ss.getSheetByName("Reports");
+  if (!sh) {
+    sh = ss.insertSheet("Reports");
+    sh.appendRow(["Received", "Status", "Place", "Place page", "What changed", "Details", "Email", "Note"]);
+    sh.setFrozenRows(1);
+    sh.getRange("A1:H1").setFontWeight("bold");
+    sh.getRange("B2:B1000").setDataValidation(SpreadsheetApp.newDataValidation()
+      .requireValueInList(["New", "Fixed", "No change"], true).build());
+  }
+  const pageUrl = `${SITE}/place/${slug}/`;
+  sh.appendRow([new Date(), "New", place, pageUrl, topic, details, email, ""]);
+
+  const safe = details.replace(/&/g, "&amp;").replace(/\n/g, "<br>");
+  MailApp.sendEmail(Object.assign({
+    to: NOTIFY,
+    subject: `Dog map change report: ${place} (${topic})`,
+    htmlBody:
+      `<p>Someone reported a change to <a href="${pageUrl}">${place}</a>.</p>` +
+      `<p><strong>${topic}</strong><br>${safe}</p>` +
+      `<p>${email ? "Email: " + email : "No email left."}</p>` +
+      `<p><a href="https://docs.google.com/spreadsheets/d/${props.getProperty("SHEET_ID")}">` +
+      `Open the Reports tab</a> to mark it Fixed or No change.</p>`,
+    name: "Hawaiʻi Dog Map"
+  }, email ? { replyTo: email } : {}));
+  return json({ ok: true });
+}
+
 function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
@@ -60,6 +115,8 @@ function doPost(e) {
     if (d.website) return json({ ok: true });
 
     const clean = (s, n) => String(s || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n);
+    if (d.kind === "report") return handleReport(d, clean);
+
     const slug = clean(d.slug, 120).replace(/[^a-z0-9-]/g, "");
     const place = clean(d.place, 140);
     const name = clean(d.name, 60);
@@ -75,15 +132,8 @@ function doPost(e) {
     const bytes = Utilities.base64Decode(m[1]);
     if (bytes.length > MAX_BYTES) return json({ ok: false, error: "too_big" });
 
-    const lock = LockService.getScriptLock();
-    lock.waitLock(10000);
+    if (!underCap("photo")) return json({ ok: false, error: "busy" });
     const props = PropertiesService.getScriptProperties();
-    const today = Utilities.formatDate(new Date(), "Pacific/Honolulu", "yyyy-MM-dd");
-    const countKey = "COUNT_" + today;
-    const count = Number(props.getProperty(countKey) || 0);
-    if (count >= DAILY_CAP) { lock.releaseLock(); return json({ ok: false, error: "busy" }); }
-    props.setProperty(countKey, String(count + 1));
-    lock.releaseLock();
 
     const stamp = Utilities.formatDate(new Date(), "Pacific/Honolulu", "yyyy-MM-dd HHmmss");
     const blob = Utilities.newBlob(bytes, "image/jpeg", `${slug} ${stamp} ${name}.jpg`);
