@@ -270,7 +270,7 @@ function page({ title, description, canonical, body, jsonld = [], breadcrumb, sc
 <link rel="preconnect" href="https://upload.wikimedia.org" />
 <link rel="preload" href="/fonts/readex-pro-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="/fonts/readex-pro-latin-ext.woff2?v=1" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="/css/pages.css?v=7" />
+<link rel="stylesheet" href="/css/pages.css?v=8" />
 ${ld}
 </head>
 <body>
@@ -536,6 +536,46 @@ function placePage(p) {
   });
 }
 
+/* ---------- Hub helpers (Dec 2026) ----------
+   Search Console showed the hubs ranking 10 to 57 for the searches that matter
+   ("dog parks in hawaii", "dog friendly beaches oahu", "dog friendly things to
+   do oahu"). These add what those searchers want and the hubs lacked: jump
+   links, an area-by-area view (people search "ewa beach dog park", not
+   "Leeward"), and a dog-park comparison table. Everything is derived from the
+   dataset; nothing here is editorial opinion. */
+const has = (p, re) => (p.amenities || []).some((a) => re.test(a));
+function dogParkFacts(p) {
+  return {
+    small: has(p, /small/i) ? "Yes" : "Not listed",
+    water: has(p, /^no water/i) ? "No" : has(p, /water|splash|swim/i) ? "Yes" : "Not listed",
+    shade: has(p, /shade|gazebo/i) ? "Yes" : "Not listed",
+    entry: has(p, /day pass/i) ? "Day pass" : has(p, /membership/i) ? "Free sign-up" : "Free",
+    closed: ((p.hours || "").match(/closed[^;.]*/i) || [])[0] || ""
+  };
+}
+function jumpLinks(items) {
+  return `<nav class="jump" aria-label="Jump to a section"><ul class="chips">
+  ${items.map((i) => `<li><a href="${i.href}">${esc(i.label)}${i.n != null ? ` <span class="dim">${i.n}</span>` : ""}</a></li>`).join("\n  ")}
+</ul></nav>`;
+}
+function areaSection(list, isleName) {
+  const regions = {};
+  for (const p of list) (regions[p.region || "Other"] ||= []).push(p);
+  const groups = Object.entries(regions).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  if (groups.length < 2) return "";
+  return `<section class="hub-group" id="by-area">
+  <h2>${esc(isleName)} by area</h2>
+  ${groups.map(([r, items]) => `<div class="area-group" id="area-${slugify(r)}">
+    <h3>${esc(r)} <span class="count">${items.length}</span></h3>
+    <ul class="link-list">
+      ${items.slice().sort((a, b) => a.name.localeCompare(b.name)).map((p) => `<li><a href="${p._url}">${esc(p.name)}</a> <span class="dim">${esc(catBy[p.category].one)}${p.type === "off-leash" ? ", off-leash" : ""}</span></li>`).join("\n      ")}
+    </ul>
+  </div>`).join("\n  ")}
+</section>`;
+}
+const linkName = (p) => `<a href="${p._url}">${esc(p.name)}</a>`;
+const andList = (arr) => arr.length <= 1 ? arr.join("") : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`;
+
 /* ---------- Island hubs ---------- */
 function islandPage(isle) {
   const list = PARKS.filter((p) => p.island === isle.key);
@@ -548,6 +588,7 @@ function islandPage(isle) {
     (g) => g.items.length
   );
   const offleash = list.filter((p) => p.type === "off-leash").length;
+  const dogParks = list.filter((p) => p.category === "dog-park").sort((a, b) => a.name.localeCompare(b.name));
 
   const qas = [
     {
@@ -555,11 +596,20 @@ function islandPage(isle) {
       a: rules.summary
     },
     {
-      q: `How many dog-friendly places are there on ${isle.name}?`,
-      a: `This map lists ${list.length} on ${isle.name}: ${byCat
-        .map((g) => `${g.items.length} ${g.c.many.toLowerCase()}`)
-        .join(", ")}.`
+      q: `What can I do with my dog on ${isle.name}?`,
+      a: `This map lists ${list.length} dog-friendly places on ${isle.name}: ${byCat
+        .map((g) => `<a href="#${g.c.slug}">${g.items.length} ${g.c.key === "dog-park" ? "off-leash dog parks" : g.c.key === "trail" ? "hiking trails" : g.c.key === "patio" ? "restaurants with dog-friendly patios" : g.c.many.toLowerCase()}</a>`)
+        .join(", ")}. Every one lists its leash rule, hours and directions.`
     },
+    dogParks.length
+      ? {
+          q: `Where can I take my dog off leash on ${isle.name}?`,
+          a: `Only inside a fenced off-leash dog park. ${isle.name} has ${dogParks.length}: ${andList(dogParks.map(linkName))}. Everywhere else, dogs must stay on a leash.`
+        }
+      : {
+          q: `Where can I take my dog off leash on ${isle.name}?`,
+          a: `There are no public off-leash dog parks listed on ${isle.name}. Dogs must stay leashed everywhere they are allowed.`
+        },
     {
       q: `Are Hawaiʻi state park beaches open to dogs?`,
       a: "No. State-park beaches are closed to dogs on every island, leashed or not, with service animals excepted. That applies regardless of what the county rule says."
@@ -568,11 +618,17 @@ function islandPage(isle) {
 
   const body = `
 <h1>Dog-Friendly Places on ${esc(isle.name)}</h1>
-<p class="lede">${list.length} verified spots: ${byCat.map((g) => `${g.items.length} ${g.c.many.toLowerCase()}`).join(", ")}${offleash ? `, of which ${offleash} allow off-leash` : ""}.</p>
+<p class="lede">Every place on ${esc(isle.name)} where you can bring your dog: ${byCat.map((g) => `${g.items.length} ${g.c.key === "dog-park" ? "off-leash dog parks" : g.c.many.toLowerCase()}`).join(", ")}. Each one lists its leash rule, hours and directions, and anything not officially confirmed is flagged.</p>
+${jumpLinks([
+  ...byCat.map((g) => ({ href: `#${g.c.slug}`, label: g.c.many, n: g.items.length })),
+  ...(BEACH_ISLANDS.includes(isle.key) ? [{ href: `/${isle.slug}/beaches/`, label: "Beaches by area" }] : []),
+  { href: "#by-area", label: "By area" },
+  { href: "#rule", label: "Leash rule" }
+])}
 
 ${hubMap(list, `dog-friendly places on ${isle.name}`, `/?island=${encodeURIComponent(isle.key)}`)}
 
-<section class="panel panel-dogs">
+<section class="panel panel-dogs" id="rule">
   <h2>The rule on ${esc(isle.name)}</h2>
   <p>${rules.summary}</p>
   ${rules.detail.map((d) => `<p>${d}</p>`).join("\n  ")}
@@ -581,13 +637,15 @@ ${hubMap(list, `dog-friendly places on ${isle.name}`, `/?island=${encodeURICompo
 
 ${byCat
       .map(
-        (g) => `<section class="hub-group">
+        (g) => `<section class="hub-group" id="${g.c.slug}">
   <h2>${esc(g.c.many)} on ${esc(isle.name)} <span class="count">${g.items.length}</span></h2>
   ${g.c.key === "beach" && BEACH_ISLANDS.includes(isle.key) ? `<p class="group-note"><a href="/${isle.slug}/beaches/">All ${g.items.length} ${esc(isle.name)} beaches by area →</a></p>` : ""}
   ${cardGrid(g.items)}
 </section>`
       )
       .join("\n")}
+
+${areaSection(list, isle.name)}
 
 ${faqBlock(qas)}
 
@@ -632,6 +690,66 @@ ${faqBlock(qas)}
 }
 
 /* ---------- Category hubs ---------- */
+const catH1 = {
+  "dog-park": "Off-Leash Dog Parks in Hawaiʻi",
+  patio: "Dog-Friendly Restaurants in Hawaiʻi",
+  trail: "Dog-Friendly Hikes & Trails in Hawaiʻi"
+};
+function catLede(cat, list, byIsle) {
+  const where = byIsle.map((g) => `${g.items.length} on ${g.i.name}`).join(", ");
+  if (cat.key === "dog-park")
+    return `There are ${list.length} fenced off-leash dog parks on this map: ${where}. The county parks on Oʻahu and Maui are free and open daily, and several close one morning a week for maintenance. Compare hours, small-dog areas, water and shade below.`;
+  if (cat.key === "beach")
+    return `${list.length} beaches where you can bring your dog: ${where}. Beach rules differ more than anything else between islands, so each listing says exactly where on the sand dogs are allowed.`;
+  if (cat.key === "patio")
+    return `${list.length} restaurants, bars and cafes with patios that welcome dogs: ${where}. Each listing has hours and the house rules for dogs.`;
+  if (cat.key === "trail")
+    return `${list.length} hiking trails where dogs are allowed: ${where}. Each listing has the leash rule and what to expect on the trail.`;
+  return `${list.length} parks where you can walk your dog on a leash: ${where}. Each listing has hours, amenities and the leash rule.`;
+}
+function dogParkTable(list) {
+  const rows = list.slice().sort((a, b) =>
+    ISLANDS.findIndex((i) => i.key === a.island) - ISLANDS.findIndex((i) => i.key === b.island) || a.name.localeCompare(b.name));
+  return `<section class="hub-group" id="compare">
+  <h2>Compare every dog park <span class="count">${list.length}</span></h2>
+  <p class="group-note">Pulled from each park's listing. "Not listed" means we haven't confirmed it, not that it's missing.</p>
+  <div class="table-wrap">
+    <table class="compare">
+      <thead><tr><th scope="col">Dog park</th><th scope="col">Hours</th><th scope="col">Small-dog area</th><th scope="col">Water</th><th scope="col">Shade</th><th scope="col">Entry</th></tr></thead>
+      <tbody>
+      ${rows.map((p) => {
+        const f = dogParkFacts(p);
+        const yn = (label, v) => `<td data-label="${label}" class="${v === "Yes" ? "yes" : "dim"}">${v}</td>`;
+        return `<tr><th scope="row">${linkName(p)}<span class="dim">${esc(p.region)}, ${esc(islandBy[p.island].name)}</span></th><td data-label="Hours" class="hours">${esc(p.hours)}</td>${yn("Small dogs", f.small)}${yn("Water", f.water)}${yn("Shade", f.shade)}<td data-label="Entry">${f.entry}</td></tr>`;
+      }).join("\n      ")}
+      </tbody>
+    </table>
+  </div>
+</section>`;
+}
+function dogParkQas(list) {
+  const small = list.filter((p) => dogParkFacts(p).small === "Yes");
+  const closures = list.filter((p) => dogParkFacts(p).closed);
+  const paid = list.filter((p) => dogParkFacts(p).entry !== "Free");
+  return [
+    {
+      q: "Are Hawaiʻi dog parks fenced?",
+      a: `Yes. All ${list.length} dog parks on this map are fenced, and dogs must be leashed walking to and from the gate.`
+    },
+    {
+      q: "Which dog parks have a separate area for small dogs?",
+      a: `${small.length} of them: ${andList(small.map(linkName))}.`
+    },
+    {
+      q: "Are dog parks closed for maintenance?",
+      a: `Some are, usually one morning a week. ${closures.length} list a regular closure: ${andList(closures.map((p) => `${linkName(p)} (${esc(dogParkFacts(p).closed.replace(/^closed\s*/i, "").replace(/\s*for maintenance$/i, ""))})`))}. Check the listing before you go.`
+    },
+    {
+      q: "Do Hawaiʻi dog parks cost money?",
+      a: `Almost all are free. The exceptions: ${andList(paid.map((p) => `${linkName(p)} (${dogParkFacts(p).entry === "Day pass" ? "day pass from the front office" : "free member sign-up required"})`))}.`
+    }
+  ];
+}
 function categoryPage(cat) {
   const list = PARKS.filter((p) => p.category === cat.key);
   const trail = [
@@ -645,7 +763,9 @@ function categoryPage(cat) {
 
   const qas = [
     {
-      q: `How many dog-friendly ${cat.many.toLowerCase()} are there in Hawaiʻi?`,
+      q: cat.key === "dog-park" ? "How many off-leash dog parks are there in Hawaiʻi?"
+        : cat.key === "patio" ? "How many dog-friendly restaurants are there in Hawaiʻi?"
+        : `How many dog-friendly ${cat.many.toLowerCase()} are there in Hawaiʻi?`,
       a: `This map lists ${list.length} across ${byIsle.length} island${byIsle.length === 1 ? "" : "s"}: ${byIsle
         .map((g) => `${g.items.length} on ${g.i.name}`)
         .join(", ")}.`
@@ -656,6 +776,7 @@ function categoryPage(cat) {
           a: "Hawaiʻi County Code § 4-3-5 makes it unlawful to bring a dog to any establishment where food is sold or displayed, restaurants included, with only service and law-enforcement dogs exempt. The state Department of Health food-code change of 24 August 2025 that legalised dogs in outdoor dining areas is a food-safety rule and does not repeal a county animal-control ordinance. Individual businesses may welcome dogs anyway, but the county code still says otherwise."
         }
       : null,
+    ...(cat.key === "dog-park" ? dogParkQas(list) : []),
     cat.key === "beach"
       ? {
           q: "Can dogs go on Hawaiʻi state park beaches?",
@@ -665,8 +786,12 @@ function categoryPage(cat) {
   ].filter(Boolean);
 
   const body = `
-<h1>Dog-Friendly ${esc(cat.many)} in Hawaiʻi</h1>
-<p class="lede">${list.length} verified ${cat.many.toLowerCase()} across ${byIsle.map((g) => g.i.name).join(", ")}.</p>
+<h1>${esc(catH1[cat.key] || `Dog-Friendly ${cat.many} in Hawaiʻi`)}</h1>
+<p class="lede">${catLede(cat, list, byIsle)}</p>
+${jumpLinks([
+  ...byIsle.map((g) => ({ href: `#${g.i.slug}`, label: g.i.name, n: g.items.length })),
+  ...(cat.key === "dog-park" ? [{ href: "#compare", label: "Compare all" }] : [])
+])}
 ${missing.length
       ? `<p class="note">Not currently listed on ${missing.map((m) => m.name).join(" or ")}${
           cat.key === "patio" ? "; see the question below for why." : "."
@@ -675,9 +800,11 @@ ${missing.length
 
 ${hubMap(list, `dog-friendly ${cat.many.toLowerCase()} in Hawaiʻi`, `/?cat=${cat.key}`)}
 
+${cat.key === "dog-park" ? dogParkTable(list) : ""}
+
 ${byIsle
       .map(
-        (g) => `<section class="hub-group">
+        (g) => `<section class="hub-group" id="${g.i.slug}">
   <h2>${esc(cat.many)} on ${esc(g.i.name)} <span class="count">${g.items.length}</span></h2>
   <p class="group-note">${ISLAND_RULES[g.i.key].summary}</p>
   ${cat.key === "beach" && BEACH_ISLANDS.includes(g.i.key) ? `<p class="group-note"><a href="/${g.i.slug}/beaches/">${esc(g.i.name)} beaches by area: map, rules and FAQ →</a></p>` : ""}
@@ -691,7 +818,11 @@ ${faqBlock(qas)}`;
   return page({
     title: cat.key === "dog-park"
       ? `Off-Leash Dog Parks in Hawaiʻi: All ${list.length}, by Island`
-      : `Dog-Friendly ${cat.many} in Hawaiʻi: ${list.length} Spots by Island`,
+      : cat.key === "patio"
+        ? `Dog-Friendly Restaurants in Hawaiʻi: ${list.length} Patios by Island`
+        : cat.key === "trail"
+          ? `Dog-Friendly Hikes & Trails in Hawaiʻi: ${list.length} by Island`
+          : `Dog-Friendly ${cat.many} in Hawaiʻi: ${list.length} Spots by Island`,
     /* Dog parks and parks get "near me" searches ("dog park near me",
        "dog-friendly walks near me"), and their hub has a sort-by-distance
        button, so their descriptions lead with finding one near you. */
@@ -704,6 +835,14 @@ ${faqBlock(qas)}`;
           ? `Find a dog-friendly park near you for a walk. ${list.length} in Hawaiʻi: ${byIsle
               .map((g) => `${g.i.name} (${g.items.length})`)
               .join(", ")}. Sort by distance, with leash rules.`
+          : cat.key === "patio"
+            ? `${list.length} restaurants, bars and cafes in Hawaiʻi with dog-friendly patios: ${byIsle
+              .map((g) => `${g.i.name} (${g.items.length})`)
+              .join(", ")}. Hours, rules and a map for each.`
+          : cat.key === "trail"
+            ? `${list.length} hiking trails in Hawaiʻi where dogs are allowed: ${byIsle
+              .map((g) => `${g.i.name} (${g.items.length})`)
+              .join(", ")}. Leash rules, conditions and a map for each.`
           : `${list.length} dog-friendly ${cat.many.toLowerCase()} in Hawaiʻi: ${byIsle
               .map((g) => `${g.i.name} (${g.items.length})`)
               .join(", ")}. Leash rules, hours and amenities for each, plus a map.`

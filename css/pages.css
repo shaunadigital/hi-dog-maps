@@ -435,3 +435,42 @@ h1 { letter-spacing: -0.02em; }
 .chips li .ic { margin-right: 0.35em; }
 .panel h2 .ic, h2 .ic { color: var(--ocean); }
 .addr .ic { color: var(--ocean); }
+
+/* ---------- Hub jump links, area lists, dog park table (Dec 2026) ---------- */
+.jump { margin: 0 0 6px; }
+.jump .chips li { padding: 0; background: none; }
+.jump .chips a {
+  display: inline-block;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgba(14, 116, 144, 0.09);
+  color: var(--ocean-deep);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: var(--w-ui);
+}
+.jump .chips a:hover { background: rgba(14, 116, 144, 0.17); }
+.jump .dim { opacity: 0.7; margin-left: 2px; }
+.area-group { margin-top: 22px; }
+.area-group h3 { display: flex; align-items: center; gap: 8px; font-size: 17px; margin: 0 0 4px; }
+table.compare { font-size: 14.5px; }
+table.compare th[scope="row"] a { display: block; }
+table.compare th[scope="row"] .dim { display: block; font-size: 12.5px; color: var(--ink-soft); font-weight: var(--w-light, 300); }
+table.compare td.yes { color: #15803d; font-weight: var(--w-ui); }
+table.compare td.dim { color: var(--ink-soft); }
+table.compare td:nth-child(2) { min-width: 190px; }
+@media (max-width: 620px) {
+  table.compare, table.compare tbody { display: block; background: none; }
+  table.compare thead { display: none; }
+  table.compare tr {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 10px;
+    background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius);
+    padding: 12px 14px; margin-bottom: 10px;
+  }
+  table.compare th, table.compare td { padding: 0; border: 0; min-width: 0; }
+  table.compare th[scope="row"], table.compare td.hours { grid-column: 1 / -1; }
+  table.compare td:nth-child(2) { min-width: 0; color: var(--ink-soft); }
+  table.compare td[data-label]:not(.hours)::before {
+    content: attr(data-label); display: block; font-size: 11.5px; color: var(--ink-soft); font-weight: var(--w-ui);
+  }
+}
