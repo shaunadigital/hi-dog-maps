@@ -58,7 +58,7 @@
   <link rel="preload" href="/fonts/readex-pro-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/readex-pro-latin-ext.woff2?v=1" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
-  <link rel="stylesheet" href="css/styles.css?v=28" />
+  <link rel="stylesheet" href="css/styles.css?v=29" />
 </head>
 <body>
   <!-- Gradient defs for the paw-print markers, defined once and referenced by
@@ -239,6 +239,7 @@
           <a id="modal-directions" class="btn btn-primary" target="_blank" rel="noopener"><span data-ic="navigation-arrow" data-size="17"></span>Get directions</a>
           <a id="modal-streetview" class="btn btn-secondary" target="_blank" rel="noopener"><span data-ic="arrow-square-out" data-size="17"></span>View on Google Maps</a>
         </div>
+        <p class="modal-updated" id="modal-updated" hidden></p>
         <p class="modal-disclaimer">Check posted signs on arrival; rules and access change.
           Pick up after your pup.
           <button type="button" class="disclaimer-link" id="guide-link">Before you go &rarr;</button></p>
@@ -448,7 +449,8 @@
   <script src="js/track.js?v=2"></script>
   <script src="js/icons.js?v=1"></script>
   <script src="js/parks-data.js?v=13"></script>
+  <script src="js/parks-updated.js?v=1"></script>
   <script src="js/hours.js?v=1"></script>
-  <script src="js/app.js?v=25"></script>
+  <script src="js/app.js?v=26"></script>
 </body>
 </html>

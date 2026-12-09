@@ -45,6 +45,13 @@ const SITE = "Hawaiʻi Dog Map";
 // file the map does, rather than a second exported copy that could drift.
 const dataSrc = readFileSync(join(ROOT, "js/parks-data.js"), "utf8");
 const PARKS = new Function(dataSrc + "; return PARKS;")();
+// Month each listing's facts last changed (tools/stamp-updated.mjs, run before this).
+const PARKS_UPDATED = new Function(readFileSync(join(ROOT, "js/parks-updated.js"), "utf8") + "; return PARKS_UPDATED;")();
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const updatedLabel = (p) => {
+  const ym = PARKS_UPDATED[p.name];
+  return ym ? `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}` : "";
+};
 // The same icon set the map uses (js/icons.js, built by tools/build-icons.mjs),
 // evaluated the same way as the data, so pages and map can't drift.
 const { hdmIcon: icon, hdmAmenityIcon: amenityIcon } = new Function(
@@ -293,7 +300,7 @@ function page({ title, description, canonical, body, jsonld = [], breadcrumb, sc
 <link rel="preconnect" href="https://upload.wikimedia.org" />
 <link rel="preload" href="/fonts/readex-pro-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="/fonts/readex-pro-latin-ext.woff2?v=1" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="/css/pages.css?v=12" />
+<link rel="stylesheet" href="/css/pages.css?v=13" />
 ${ld}
 </head>
 <body>
@@ -536,7 +543,11 @@ function placePage(p) {
     <a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=${p.lat},${p.lng}" target="_blank" rel="noopener">${icon("navigation-arrow", 18)}Get directions</a>
   </div>
 
+  ${updatedLabel(p) ? `<p class="updated-note">${icon("clock", 15)}Info last updated ${updatedLabel(p)}. Rules and hours change, so check posted signs when you arrive.</p>` : ""}
+
   ${shareBlock(p)}
+
+  ${reportBlock(p)}
 
   <section class="rules-note">
     <h2>Dog rules on ${esc(isle.name)}</h2>
@@ -558,7 +569,7 @@ function placePage(p) {
     canonical: p._url,
     breadcrumb: crumbs(trail),
     jsonld: [placeLd, breadcrumbLd(trail), faqLd(qas)],
-    scripts: `<script src="/js/photo-share.js?v=1" defer></script>`,
+    scripts: `<script src="/js/photo-share.js?v=1" defer></script>\n<script src="/js/report-change.js?v=1" defer></script>`,
     body
   });
 }
@@ -594,6 +605,37 @@ function shareBlock(p) {
           <span>I took this photo, and Hawaiʻi Dog Map can post it with my name.</span></label>
         <button class="btn btn-primary" type="submit">Send photo</button>
         <p id="share-status" class="share-status" role="status" hidden></p>
+      </form>
+    </details>
+  </section>`;
+}
+
+/* "Report a change" (Dec 2026). Hours and rules drift; visitors on site are
+   the first to see it. Reports go to the same Apps Script inbox as photos
+   (a "Reports" tab plus an email), and nothing changes until it's checked. */
+function reportBlock(p) {
+  return `<section class="panel share report" id="report">
+    <h2>${icon("warning", 18)}Report a change</h2>
+    <p>Different hours, new rules or closed when you got there? Tell us and we'll check and update this page.</p>
+    <details>
+      <summary class="btn">Report a change</summary>
+      <form id="report-form" class="share-form" data-slug="${p._slug}" data-place="${esc(p.name)}" novalidate>
+        <label><span>What changed?</span>
+          <select name="topic" required>
+            <option value="">Choose one</option>
+            <option>Hours</option>
+            <option>Dog rules</option>
+            <option>Closed or gone</option>
+            <option>Location or address</option>
+            <option>Something else</option>
+          </select></label>
+        <label><span>What did you see?</span>
+          <textarea name="details" rows="4" maxlength="1500" required placeholder="For example: a new sign says dogs aren't allowed on the sand anymore."></textarea></label>
+        <label><span>Email <em>(optional)</em></span><input type="email" name="email" autocomplete="email" maxlength="120" />
+          <small>Only if you'd like to hear back. Never shared.</small></label>
+        <label class="hp" aria-hidden="true"><span>Website</span><input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+        <button class="btn btn-primary" type="submit">Send report</button>
+        <p id="report-status" class="share-status" role="status" hidden></p>
       </form>
     </details>
   </section>`;

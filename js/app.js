@@ -1095,6 +1095,12 @@
     return slugMap;
   }
 
+  function placeSlug(park) {
+    const m = getSlugMap();
+    for (const k in m) if (m[k] === park) return k;
+    return "";
+  }
+
   function openFromQuery() {
     let slug;
     try {
@@ -1806,6 +1812,15 @@
     document.getElementById("modal-address").textContent = park.address || "";
     document.getElementById("modal-desc").textContent = park.description || "";
     document.getElementById("modal-dog-rules").textContent = park.dogRules || "";
+    const updEl = document.getElementById("modal-updated");
+    if (updEl) {
+      const ym = typeof PARKS_UPDATED !== "undefined" && PARKS_UPDATED[park.name];
+      const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      const slug = placeSlug(park);
+      updEl.innerHTML = (ym ? "Info last updated " + MONTHS[Number(ym.slice(5, 7)) - 1] + " " + ym.slice(0, 4) + ". " : "") +
+        (slug ? '<a href="/place/' + slug + '/#report">Report a change</a>' : "");
+      updEl.hidden = !updEl.innerHTML;
+    }
     const hoursEl = document.getElementById("modal-hours");
     const isOpen = openNow(park);
     hoursEl.innerHTML = (isOpen === true ? '<span class="open-badge is-open">Open now</span> '

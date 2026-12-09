@@ -533,3 +533,8 @@ table.compare.law-table td:nth-child(2) { min-width: 0; width: 1%; white-space: 
   table.law-table tr { grid-template-columns: 1fr; }
   table.law-table td[data-label]::before { margin-bottom: 1px; }
 }
+
+/* Last-updated line and Report a change (Dec 2026) */
+.updated-note { display: flex; gap: 6px; align-items: center; font-size: 14px; color: var(--ink-soft); margin: 18px 0 0; }
+.share-form select, .share-form textarea { font: inherit; width: 100%; padding: 10px 12px; font-weight: 400; border: 1px solid var(--rule); border-radius: 10px; background: #fff; box-sizing: border-box; }
+.share-form textarea { resize: vertical; min-height: 96px; }

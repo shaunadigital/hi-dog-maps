@@ -1579,3 +1579,6 @@ body.basemap-satellite .channel-label span { color: rgba(255, 255, 255, 0.7); te
 }
 .open-badge.is-open { background: rgba(21, 128, 61, 0.12); color: #15803d; }
 .open-badge.is-closed { background: rgba(120, 113, 108, 0.14); color: #57534e; }
+
+.modal-updated { margin: 14px 0 0; font-size: 13px; color: var(--ink-soft); }
+.modal-updated a { color: inherit; font-weight: 600; }
