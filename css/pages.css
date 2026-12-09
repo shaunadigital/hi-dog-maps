@@ -627,6 +627,14 @@ table.compare.law-table td:nth-child(2) { min-width: 0; width: 1%; white-space: 
 .hb-type { align-items: center; gap: 10px; padding: 12px 14px; font-weight: var(--w-ui); }
 .hb-type .ic { color: var(--ocean); margin: 0; }
 .hb-type-count { margin-left: auto; font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+/* Four island cards: 2 x 2 on phones and tablets, one row of four on desktop,
+   so none sits alone on a row. Grid rows stretch, so cards in a row match. */
+.home-static .hb-islands { grid-template-columns: 1fr 1fr; }
+@media (min-width: 900px) { .home-static .hb-islands { grid-template-columns: repeat(4, 1fr); } }
+.home-static .hb-islands li { display: flex; }
+.home-static .hb-islands .hb-island { flex: 1; }
+@media (max-width: 420px) { .home-static .hb-islands .hb-island { padding: 14px 12px; } }
+.hb-guide { margin-top: 12px; height: auto; }
 .hb-more { margin: 28px 0 0; display: flex; flex-wrap: wrap; gap: 8px 22px; }
 .hb-more a { color: var(--ocean-deep); font-weight: var(--w-ui); }
 @media (prefers-reduced-motion: reduce) { .qs, .qs-island, .hb-island, .hb-type { transition: none; } }

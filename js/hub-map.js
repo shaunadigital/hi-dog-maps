@@ -43,15 +43,33 @@
     document.head.appendChild(s);
   }
 
+  /* Optional framing, used by the home page only: data-bounds="w,s,e,n" fits
+     that box (the whole island chain's coastline) instead of the pins, with
+     padding scaled to the frame so no island touches an edge at any width.
+     Pins sit inland, so fitting the pins alone let coastlines (and Niʻihau)
+     run off the sides. Hub pages don't set it and keep the pin fit. */
+  function framing() {
+    var raw = (el.getAttribute("data-bounds") || "").split(",").map(Number);
+    if (raw.length !== 4 || raw.some(isNaN)) return null;
+    var w = el.clientWidth, h = el.clientHeight;
+    var padX = Math.max(20, Math.round(w * 0.07));
+    var padY = Math.max(20, Math.round(h * 0.1));
+    return {
+      bounds: new maplibregl.LngLatBounds([raw[0], raw[1]], [raw[2], raw[3]]),
+      padding: { top: padY, bottom: padY, left: padX, right: padX }
+    };
+  }
+
   function init() {
     if (!window.maplibregl || !pts.length) return;
     var b = new maplibregl.LngLatBounds();
     pts.forEach(function (p) { b.extend([p[0], p[1]]); });
+    var frame = framing();
     map = new maplibregl.Map({
       container: el,
       style: STYLE,
-      bounds: b,
-      fitBoundsOptions: { padding: 32, maxZoom: 13 },
+      bounds: frame ? frame.bounds : b,
+      fitBoundsOptions: frame ? { padding: frame.padding } : { padding: 32, maxZoom: 13 },
       // One finger scrolls the page, two pan the map: an embedded map that
       // traps the scroll on a phone is worse than no map.
       cooperativeGestures: true,
