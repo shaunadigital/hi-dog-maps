@@ -73,6 +73,15 @@
      on the page. */
   --panel: #fdfaf3;
   --panel-border: rgba(14, 116, 144, 0.22);
+  /* Brand gradient for white-text controls: #0f766e replaced the old light
+     end (3.7:1 with white); both ends are now 5.4:1 or better. Hover goes
+     darker (7:1), never lighter. */
+  --brand-grad: linear-gradient(135deg, #0e7490, #0f766e);
+  --brand-grad-hover: linear-gradient(135deg, #0c6882, #0d6b64);
+  /* Keyboard focus ring and control edges, measured against the panel. */
+  --focus: #0e7490;
+  --focus-halo: #ffffff;
+  --control-line: #64899a;
   /* Warm-brown rather than slate: a cool shadow under a cream panel reads as
      grubby. */
   --shadow-float: 0 8px 26px rgba(78, 58, 32, 0.16), 0 2px 6px rgba(78, 58, 32, 0.10);
@@ -249,7 +258,9 @@ html, body {
    summary chip — the only piece with elastic text — absorbs all of it. */
 .filter-bar .filter-group { flex-wrap: nowrap; flex-shrink: 0; }
 .filter-bar .chip-icon-only { flex-shrink: 0; }
-.filter-bar .chip-filters { flex-shrink: 1; min-width: 0; overflow: hidden; }
+/* The summary text ellipsizes on its own (next rule), so the chip itself
+   doesn't clip: that lets its 44px tap box (end of file) extend past it. */
+.filter-bar .chip-filters { flex-shrink: 1; min-width: 0; }
 .filter-bar .filters-summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A stretch-aligned divider in a one-row bar just needs to match the chips.
    width/flex-basis are restated deliberately: the ≤760px rule further down
@@ -291,13 +302,12 @@ html, body {
    filtered, what's actually applied — a filtered map with no visible reason
    reads as a broken map. */
 .chip-filters { font-weight: var(--w-heading); }
-.chip-filters .filters-caret { font-size: 10px; opacity: 0.75; transition: transform 0.18s ease; }
+.chip-filters .filters-caret { font-size: 10px; transition: transform 0.18s ease; }
 .filter-panel.sheet-open .chip-filters .filters-caret { transform: rotate(180deg); }
 .filter-panel.sheet-open .chip-filters {
-  background: linear-gradient(135deg, #0e7490, #0d9488);
+  background: var(--brand-grad);
   color: #fff;
 }
-.filter-panel.sheet-open .chip-filters .chip-count { opacity: 0.85; }
 /* Signals "you have filters on" from the collapsed state, without needing the
    sheet open to find out. */
 .chip-filters.has-filters {
@@ -378,7 +388,7 @@ body.chrome-hidden .filter-panel { transform: translateY(14px); }
 .chip:hover { background: rgba(14, 116, 144, 0.12); color: var(--ocean-deep); transform: translateY(-1px); }
 .chip:active { transform: scale(0.96); }
 .chip.active {
-  background: linear-gradient(135deg, #0e7490, #0d9488);
+  background: var(--brand-grad);
   color: #fff;
   box-shadow: 0 3px 10px rgba(14, 116, 144, 0.35);
 }
@@ -394,8 +404,7 @@ body.chrome-hidden .filter-panel { transform: translateY(14px); }
 .chip-icon svg { display: block; }
 
 /* Live result count per chip; dims when a combination would return nothing. */
-.chip-count { opacity: 0.6; font-weight: var(--w-ui); }
-.chip.active .chip-count { opacity: 0.85; }
+.chip-count { font-weight: var(--w-light); } /* lighter, not fainter: faded counts fell below 4.5:1 */
 .chip-empty { opacity: 0.45; }
 
 .chip-reset {
@@ -674,7 +683,7 @@ body.basemap-satellite .island-label {
   width: 34px; height: 34px;
   border-radius: 50%;
   border: none;
-  background: rgba(15, 23, 42, 0.55);
+  background: rgba(15, 23, 42, 0.72);
   color: #fff;
   font-size: 20px;
   line-height: 1;
@@ -684,7 +693,7 @@ body.basemap-satellite .island-label {
   backdrop-filter: blur(4px);
   transition: background 0.15s, transform 0.15s;
 }
-.modal-close:hover { background: rgba(15, 23, 42, 0.8); transform: scale(1.08); }
+.modal-close:hover { background: rgba(15, 23, 42, 0.88); transform: scale(1.08); }
 
 .modal-hero {
   position: relative; /* containing block for the loading spinner */
@@ -843,9 +852,11 @@ body.basemap-satellite .island-label {
   border-radius: 10px;
   transition: transform 0.1s, filter 0.15s;
 }
-.btn:hover { filter: brightness(1.07); transform: translateY(-1px); }
-.btn-primary { background: linear-gradient(135deg, #0e7490, #0d9488); color: #fff; }
+.btn:hover { transform: translateY(-1px); }
+.btn-primary { background: var(--brand-grad); color: #fff; }
+.btn-primary:hover, .btn-primary:focus-visible, .btn-primary:active { background: var(--brand-grad-hover); }
 .btn-secondary { background: #e2e8f0; color: var(--ink); }
+.btn-secondary:hover, .btn-secondary:focus-visible, .btn-secondary:active { background: #d3dce6; }
 
 .modal-disclaimer { margin: 14px 0 0; font-size: 12px; color: #94a3b8; text-align: center; font-weight: var(--w-regular); line-height: 1.55; }
 .disclaimer-link {
@@ -916,7 +927,7 @@ body.basemap-satellite .island-label {
   align-items: center;
   gap: 5px;
   padding: 6px 11px;
-  border: 1.5px solid rgba(217, 119, 6, 0.35);
+  border: 1.5px solid #b06015;
   border-radius: 999px;
   background: rgba(253, 230, 138, 0.5);
   color: #92400e;
@@ -1075,7 +1086,7 @@ body.basemap-satellite .island-label {
   font-weight: var(--w-ui);
   color: var(--ink);
   background: #fff;
-  border: 1.5px solid rgba(14, 116, 144, 0.28);
+  border: 1.5px solid var(--control-line);
   border-radius: 999px;
   padding: 8px 14px 8px 34px;
   outline: none;
@@ -1083,7 +1094,7 @@ body.basemap-satellite .island-label {
   appearance: none;
 }
 #search-input::placeholder { color: #94a3b8; font-weight: var(--w-regular); }
-#search-input:focus { border-color: var(--ocean); box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.16); }
+#search-input:focus { border-color: var(--ocean); box-shadow: 0 0 0 3px var(--focus); }
 .search-row + .filter-divider { display: none; }
 
 /* ---------- Loading pill ---------- */
@@ -1417,6 +1428,9 @@ body.basemap-satellite .island-label {
     --panel: #13222a;
     --panel-border: rgba(103, 190, 210, 0.22);
     --ocean-deep: #7fd0e3;
+    --focus: #7fd0e3;
+    --focus-halo: #0d1a20;
+    --control-line: #4f8796;
     --shadow-float: 0 8px 26px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
     --shadow-panel: 0 20px 60px rgba(0, 0, 0, 0.6), 0 4px 16px rgba(0, 0, 0, 0.4);
   }
@@ -1430,7 +1444,9 @@ body.basemap-satellite .island-label {
   .filter-divider { background: rgba(255, 255, 255, 0.14); }
   #search-input { background: #0f1d24; color: var(--ink); border-color: rgba(127, 208, 227, 0.3); }
   #search-input::placeholder { color: #6b8592; }
-  .guide-trigger { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+  .guide-trigger { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: #a86f12; }
+  /* The light-mode hover is pale yellow, which under this yellow text was 1.2:1. */
+  .guide-trigger:hover { background: rgba(245, 158, 11, 0.28); }
   .island-label { color: rgba(167, 219, 232, 0.55); text-shadow: 0 0 4px rgba(0, 0, 0, 0.8), 0 0 12px rgba(0, 0, 0, 0.6); }
   .map-pin .marker-tip, .cluster-pin .marker-tip { background: rgba(229, 237, 241, 0.95); color: #0f172a; }
   .tag-region { background: rgba(255, 255, 255, 0.08); }
@@ -1438,6 +1454,7 @@ body.basemap-satellite .island-label {
   .info-dogs { background: rgba(34, 197, 94, 0.1); border-color: rgba(34, 197, 94, 0.28); }
   .amenity-list li { background: rgba(56, 189, 248, 0.14); color: #bae6fd; }
   .btn-secondary { background: rgba(255, 255, 255, 0.1); color: var(--ink); }
+  .btn-secondary:hover, .btn-secondary:focus-visible, .btn-secondary:active { background: rgba(255, 255, 255, 0.16); }
   .modal-nav { background: rgba(24, 40, 48, 0.9); color: var(--ink); }
   .modal-nav:hover:not(:disabled) { background: #22363f; }
   .list-view, .guide { background: #0f1c22; }
@@ -1540,7 +1557,7 @@ body.basemap-satellite .channel-label span { color: rgba(255, 255, 255, 0.7); te
   display: inline-flex; align-items: center; gap: 8px;
   font: inherit; font-size: 14px; font-weight: var(--w-ui);
   color: var(--ocean-deep); background: transparent;
-  border: 1px solid var(--panel-border); border-radius: 999px;
+  border: 1px solid var(--control-line); border-radius: 999px;
   padding: 7px 14px; cursor: pointer;
 }
 .hb-back:hover, .hb-back:focus-visible { background: rgba(14, 116, 144, 0.08); }
@@ -1582,3 +1599,37 @@ body.basemap-satellite .channel-label span { color: rgba(255, 255, 255, 0.7); te
 
 .modal-updated { margin: 14px 0 0; font-size: 13px; color: var(--ink-soft); }
 .modal-updated a { color: inherit; font-weight: 600; }
+
+/* ---------- Keyboard focus and tap targets (WCAG 2.2 AA, Dec 2026) ---------- */
+/* :focus-visible only, so a mouse click looks the same as before. --focus is
+   #0e7490 on the cream panels and #7fd0e3 at night. */
+a:focus-visible, button:focus-visible, summary:focus-visible, select:focus-visible,
+textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+/* The search box draws its ring on its own border instead. */
+#search-input:focus-visible { outline: none; }
+/* MapLibre's buttons sit straight on the map: an inset ring with a white
+   halo stays visible over dark ocean and satellite imagery alike. */
+.maplibregl-ctrl button:focus-visible, .maplibregl-ctrl-group button:focus:focus-visible,
+.maplibregl-ctrl-attrib-button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+  box-shadow: 0 0 0 2px var(--focus-halo);
+}
+/* 44px tap targets without changing what is drawn: an invisible box centred
+   on the control. Only on controls that stand alone. Chips in the filter
+   sheet wrap into rows 3 to 7px apart, so a 44px box would reach into the
+   row above; they keep their own size (24px or more, the AA minimum). */
+/* (.guide-close, .chrome-restore, .modal-close and .modal-nav are already
+   fixed or absolute, which anchors the box just as well.) */
+.brand-icon, .guide-trigger, .hb-back, .disclaimer-link,
+.filter-bar .chip { position: relative; }
+.brand-icon::after, .guide-trigger::after, .guide-close::after, .modal-close::after,
+.modal-nav::after, .hb-back::after, .disclaimer-link::after,
+.filter-bar .chip::after, .chrome-restore::after {
+  content: ""; position: absolute; top: 50%; left: 50%;
+  width: max(100%, 44px); height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}

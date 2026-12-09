@@ -75,6 +75,15 @@
   --paper: #fdfaf3;
   --paper-deep: #f4ecdc;
   --rule: rgba(14, 116, 144, 0.18);
+  /* Brand gradient for white-text buttons. The light end was #0d9488 (3.7:1
+     with white); #0f766e keeps the teal and gives 5.5:1, the dark end 5.4:1.
+     Hover goes darker (7:1), never lighter. */
+  --brand-grad: linear-gradient(135deg, #0e7490, #0f766e);
+  --brand-grad-hover: linear-gradient(135deg, #0c6882, #0d6b64);
+  /* Keyboard focus ring: 4.5:1 or better on paper and paper-deep. */
+  --focus: #0e7490;
+  /* Borders that mark a control's edge: 3:1 on paper-deep. */
+  --control-line: #64899a;
   --radius: 12px;
   --shadow: 0 6px 20px rgba(78, 58, 32, 0.10), 0 1px 3px rgba(78, 58, 32, 0.08);
   --font: 'Readex Pro', system-ui, -apple-system, sans-serif;
@@ -127,11 +136,14 @@ a { color: var(--ocean-deep); }
   color: var(--ink-soft);
 }
 .site-nav a:hover { background: rgba(14, 116, 144, 0.1); color: var(--ocean-deep); }
-.site-nav-cta {
-  background: linear-gradient(135deg, #0e7490, #0d9488);
-  color: #fff !important;
-}
-.site-nav-cta:hover { filter: brightness(1.08); }
+/* Its own states: the general .site-nav a:hover above gives a pale background,
+   which under white text read white on near-white. */
+.site-nav a.site-nav-cta { background: var(--brand-grad); color: #fff; }
+.site-nav a.site-nav-cta:hover, .site-nav a.site-nav-cta:focus-visible,
+.site-nav a.site-nav-cta:active { background: var(--brand-grad-hover); color: #fff; }
+/* 44px tap target without changing the drawn size. */
+.site-nav a { position: relative; }
+.site-nav a::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
 /* Readex Pro sets wider than Urbanist did, which pushed "Open the map" onto a
    line of its own on phones. Tighter links keep the three on one row down to 320px. */
 @media (max-width: 440px) {
@@ -192,9 +204,9 @@ h2 {
   color: var(--ink-soft);
   white-space: nowrap;
 }
-.tag-off { background: rgba(22, 163, 74, 0.14); color: #15803d; }
+.tag-off { background: rgba(22, 163, 74, 0.14); color: #166534; }
 .tag-on { background: rgba(2, 132, 199, 0.14); color: #0369a1; }
-.tag-warn { background: rgba(180, 83, 9, 0.14); color: var(--sunset); }
+.tag-warn { background: rgba(180, 83, 9, 0.14); color: #92400e; }
 
 /* ---------- Panels ---------- */
 .panel {
@@ -246,12 +258,13 @@ h2 {
   font-weight: var(--w-heading);
   font-size: 15px;
   text-decoration: none;
+  line-height: 24px; /* with the padding, 46px tall, the same as before for links and now buttons too */
   background: rgba(15, 23, 42, 0.06);
   color: var(--ink);
 }
 .btn:hover { background: rgba(14, 116, 144, 0.13); }
-.btn-primary { background: linear-gradient(135deg, #0e7490, #0d9488); color: #fff; }
-.btn-primary:hover { filter: brightness(1.08); }
+.btn-primary { background: var(--brand-grad); color: #fff; }
+.btn-primary:hover, .btn-primary:focus-visible, .btn-primary:active { background: var(--brand-grad-hover); color: #fff; }
 
 /* ---------- Cards ---------- */
 .grid {
@@ -452,7 +465,7 @@ h1 { letter-spacing: -0.02em; }
   font-weight: var(--w-ui);
 }
 .jump .chips a:hover { background: rgba(14, 116, 144, 0.17); }
-.jump .dim { opacity: 0.7; margin-left: 2px; }
+.jump .dim { color: var(--ink-soft); margin-left: 2px; }
 .area-group { margin-top: 22px; }
 .area-group h3 { display: flex; align-items: center; gap: 8px; font-size: 17px; margin: 0 0 4px; }
 table.compare { font-size: 14.5px; }
@@ -488,7 +501,7 @@ table.compare td:nth-child(2) { min-width: 190px; }
 .share-form label em { font-style: normal; font-weight: var(--w-light, 300); color: var(--ink-soft); }
 .share-form small { color: var(--ink-soft); font-weight: var(--w-light, 300); font-size: 13px; }
 .share-form input[type=text], .share-form input[type=email] {
-  font: inherit; font-weight: 400; padding: 10px 12px; border: 1px solid var(--rule);
+  font: inherit; font-weight: 400; padding: 10px 12px; border: 1px solid var(--control-line);
   border-radius: 10px; background: #fff; width: 100%; box-sizing: border-box;
 }
 .share-form input[type=file] { font: inherit; font-size: 14px; }
@@ -503,7 +516,6 @@ table.compare td:nth-child(2) { min-width: 190px; }
 .share-status.is-ok { color: #15803d; font-weight: var(--w-ui); }
 .share-status.is-error { color: var(--sunset); }
 .hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-.btn-primary:hover { background: linear-gradient(135deg, #0e7490, #0d9488); }
 .share-form input[type=file]::file-selector-button {
   font: inherit; font-weight: var(--w-heading); font-size: 14.5px;
   padding: 9px 16px; margin-right: 12px; border: 0; border-radius: 999px;
@@ -536,7 +548,7 @@ table.compare.law-table td:nth-child(2) { min-width: 0; width: 1%; white-space: 
 
 /* Last-updated line and Report a change (Dec 2026) */
 .updated-note { display: flex; gap: 6px; align-items: center; font-size: 14px; color: var(--ink-soft); margin: 18px 0 0; }
-.share-form select, .share-form textarea { font: inherit; width: 100%; padding: 10px 12px; font-weight: 400; border: 1px solid var(--rule); border-radius: 10px; background: #fff; box-sizing: border-box; }
+.share-form select, .share-form textarea { font: inherit; width: 100%; padding: 10px 12px; font-weight: 400; border: 1px solid var(--control-line); border-radius: 10px; background: #fff; box-sizing: border-box; }
 .share-form textarea { resize: vertical; min-height: 96px; }
 
 /* ---------- Home page (Dec 2026) ----------
@@ -560,7 +572,7 @@ table.compare.law-table td:nth-child(2) { min-width: 0; width: 1%; white-space: 
   min-height: 60px; padding: 12px 14px;
   border-radius: var(--radius);
   background: var(--paper);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--control-line);
   box-shadow: 0 1px 2px rgba(78, 58, 32, 0.06);
   color: var(--ink); text-decoration: none;
   font-weight: var(--w-heading); font-size: 15.5px; line-height: 1.25;
@@ -570,11 +582,11 @@ table.compare.law-table td:nth-child(2) { min-width: 0; width: 1%; white-space: 
 .qs:hover, .qs:focus-visible { border-color: var(--ocean); transform: translateY(-1px); }
 .qs-primary {
   justify-content: center;
-  background: linear-gradient(135deg, #0e7490, #0d9488);
+  background: var(--brand-grad);
   border-color: transparent; color: #fff; font-size: 17px;
 }
 .qs-primary .ic { color: #fff; }
-.qs-primary:hover, .qs-primary:focus-visible { border-color: transparent; filter: brightness(1.08); }
+.qs-primary:hover, .qs-primary:focus-visible, .qs-primary:active { border-color: transparent; background: var(--brand-grad-hover); }
 
 .qs-islands { grid-template-columns: 1fr 1fr; margin-top: 16px; }
 .qs-island {
@@ -638,3 +650,22 @@ table.compare.law-table td:nth-child(2) { min-width: 0; width: 1%; white-space: 
 .hb-more { margin: 28px 0 0; display: flex; flex-wrap: wrap; gap: 8px 22px; }
 .hb-more a { color: var(--ocean-deep); font-weight: var(--w-ui); }
 @media (prefers-reduced-motion: reduce) { .qs, .qs-island, .hb-island, .hb-type { transition: none; } }
+
+/* ---------- Keyboard focus (WCAG 2.2 AA, Dec 2026) ---------- */
+/* :focus-visible only, so a mouse click looks the same as before. The ring
+   sits outside the control, so it is measured against the page, not the
+   button: #0e7490 is 4.5:1 or better on paper and paper-deep. */
+a:focus-visible, button:focus-visible, summary:focus-visible, select:focus-visible,
+textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.share-form select { min-height: 44px; }
+/* MapLibre's controls on the hub and home maps sit on the map itself: an
+   inset ring with a white halo reads over sea, land and imagery. */
+.maplibregl-ctrl button:focus-visible, .maplibregl-ctrl-group button:focus:focus-visible,
+.maplibregl-ctrl-attrib-button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+  box-shadow: 0 0 0 2px #fff;
+}
