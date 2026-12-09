@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>Hawaiʻi Dog Map: Interactive Map of Dog-Friendly Spots</title>
+  <meta name="description" content="Find 315 verified dog-friendly places across Oʻahu, Maui, Kauaʻi, and Hawaiʻi Island: off-leash dog parks, leash-allowed parks and beaches, hiking trails, and dog-welcoming restaurant patios. Interactive map with hours, rules, and amenities for every spot." />
+  <link rel="canonical" href="https://hawaiidogmap.com/map/" />
+
+  <!-- Open Graph / social preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://hawaiidogmap.com/map/" />
+  <meta property="og:site_name" content="Hawaii Dog Map" />
+  <meta property="og:title" content="Hawaiʻi Dog Map: Interactive Map of Dog-Friendly Spots" />
+  <meta property="og:description" content="Find 315 verified dog-friendly places across Oʻahu, Maui, Kauaʻi, and Hawaiʻi Island: off-leash dog parks, leash-allowed parks and beaches, hiking trails, and dog-welcoming restaurant patios." />
+  <meta property="og:image" content="https://hawaiidogmap.com/icons/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="en_US" />
+
+  <!-- Twitter card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Hawaiʻi Dog Map: Interactive Map of Dog-Friendly Spots" />
+  <meta name="twitter:description" content="Find 315 verified dog-friendly places across Oʻahu, Maui, Kauaʻi, and Hawaiʻi Island: off-leash dog parks, leash-allowed parks and beaches, hiking trails, and dog-welcoming restaurant patios." />
+  <meta name="twitter:image" content="https://hawaiidogmap.com/icons/og-image.png" />
+
+  <meta name="theme-color" content="#0e7490" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#11202a" media="(prefers-color-scheme: dark)" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="manifest" href="/manifest.json?v=1" />
+
+  <!-- Favicons. Two treatments on purpose, generated from icons/src/*.svg:
+       the tab mark is transparent and cropped tight so the pin fills the 16px
+       tile (a white plate around it made the mark ~60% of the tile and it
+       vanished in the tab strip); the app tile is full-bleed and square, since
+       iOS/Android apply their own corner mask and pre-rounding leaves gaps.
+       ?v= is a cache-bust — browsers hold onto favicons far past a normal reload. -->
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg?v=3" />
+  <link rel="icon" href="/favicon.ico?v=3" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=3" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=3" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=3" />
+
+  <!-- Origins in the critical path. maplibre-gl ships both a render-blocking
+       stylesheet and the largest script on the page from unpkg, and the map cannot
+       paint until openfreemap returns its style JSON, so both are worth a warm
+       connection. upload.wikimedia.org serves the hero photo in the place modal.
+       fonts.googleapis.com and fonts.gstatic.com are deliberately gone: Readex Pro is
+       self-hosted, see the @font-face block in css/styles.css. -->
+  <link rel="preconnect" href="https://unpkg.com" crossorigin />
+  <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
+  <link rel="preconnect" href="https://upload.wikimedia.org" />
+
+  <!-- Same-origin and preloaded so font-display:optional almost always wins the race. -->
+  <link rel="preload" href="/fonts/readex-pro-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/readex-pro-latin-ext.woff2?v=1" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <link rel="stylesheet" href="/css/styles.css?v=30" />
+</head>
+<body>
+  <!-- Gradient defs for the paw-print markers, defined once and referenced by
+       id from every marker's SVG. Inlining them per marker would repeat the
+       same two gradients up to 289 times. Must live in the document (not in a
+       marker) so the references resolve however markers are added/removed. -->
+  <svg class="svg-defs" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="paw-offleash" x1="0" y1="0" x2="0.35" y2="1">
+        <stop offset="0" stop-color="#2ad06a" /><stop offset="1" stop-color="#15803d" />
+      </linearGradient>
+      <linearGradient id="paw-leashed" x1="0" y1="0" x2="0.35" y2="1">
+        <stop offset="0" stop-color="#45c6fb" /><stop offset="1" stop-color="#0369a1" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- Full-bleed map -->
+  <div id="map" role="application" aria-label="Map of dog-friendly parks on Oʻahu, Maui, Kauaʻi, and Hawaiʻi Island"></div>
+
+  <!-- Paper grain. A fixed overlay above the map canvas (z-index 1) but below
+       every floating control (z-index 500+), multiplied over the map so it
+       reads as printed stock rather than a screen. pointer-events:none is
+       load-bearing — without it this swallows every pan, zoom and pin click. -->
+  <div class="map-grain" aria-hidden="true"></div>
+
+  <!-- Covers the 2 to 4 seconds between first paint and the first pins, which
+       otherwise read as an empty map of Hawaiʻi. Removed by onMapLoad(). -->
+  <div class="map-loading" id="map-loading" role="status">
+    <span class="map-loading-dot" aria-hidden="true"></span>
+    <span>Loading <span id="loading-count">315</span> dog-friendly spots…</span>
+  </div>
+
+  <!-- List view: an alternative to the map for browsing every place. Content
+       is rendered into the DOM by refresh() regardless of whether this is the
+       active view, so it's real, crawlable, screen-reader-accessible text —
+       not something only created on demand when a user opens this panel. -->
+  <section class="list-view" id="list-view" hidden aria-label="All dog-friendly places on Oʻahu, Maui, Kauaʻi, and Hawaiʻi Island">
+    <div class="list-view-inner">
+      <h2>Dog-friendly places on Oʻahu, Maui, Kauaʻi &amp; Hawaiʻi Island</h2>
+      <p class="list-view-count" id="list-view-count"></p>
+      <ul class="list-grid" id="list-grid"></ul>
+    </div>
+  </section>
+
+  <!-- Floating header: brand + inline search -->
+  <div class="top-left">
+    <div class="header-bar">
+      <button class="brand-icon" id="guide-logo" type="button" aria-label="Rules and safety">
+        <svg viewBox="0 0 64 74" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <ellipse cx="32" cy="66" rx="14" ry="3.6" fill="#a7d8c8"/>
+          <path d="M32 6C44.5 6 54 15.2 54 27.5C54 41 40 52.5 32 65C24 52.5 10 41 10 27.5C10 15.2 19.5 6 32 6Z" fill="#0e7490"/>
+          <ellipse cx="21.5" cy="28" rx="3.3" ry="4.5" fill="#ffffff"/>
+          <ellipse cx="28.5" cy="20.5" rx="3.6" ry="5" fill="#ffffff"/>
+          <ellipse cx="35.5" cy="20.5" rx="3.6" ry="5" fill="#ffffff"/>
+          <ellipse cx="42.5" cy="28" rx="3.3" ry="4.5" fill="#ffffff"/>
+          <path d="M32 29.5C37.5 29.5 42 33 42 37.2C42 41 38.5 42.7 35.2 41.6C33.4 41 30.6 41 28.8 41.6C25.5 42.7 22 41 22 37.2C22 33 26.5 29.5 32 29.5Z" fill="#ffffff"/>
+        </svg>
+      </button>
+      <div class="brand-text">
+        <h1>Hawaiʻi Dog Map</h1>
+        <p class="brand-sub"><span id="result-count">315</span> spots on Oʻahu, Maui, Kauaʻi &amp; Hawaiʻi Island</p>
+      </div>
+      <button class="guide-trigger" id="guide-trigger" type="button">
+        <span data-ic="warning" data-w="fill" data-size="15"></span><span class="guide-trigger-label">Rules &amp; safety</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Floating filter panel.
+       Two tiers: an always-visible one-row bar, and a sheet of chips that
+       only opens on demand. The full chip set wrapped to three rows on a
+       phone and ate ~148px — 18% of the screen — of a UI whose whole job is
+       showing a map. The bar keeps the state visible (an active filter reads
+       out in #filters-summary, so a filtered map never looks like a broken
+       one) while giving that space back. -->
+  <div class="filter-panel" id="filter-panel">
+    <div class="filter-bar">
+      <button class="chip chip-filters" id="filters-toggle" type="button"
+              aria-expanded="false" aria-controls="filter-sheet">
+        <span class="filters-icon" data-ic="sliders-horizontal" data-size="15"></span>
+        <span class="filters-summary" id="filters-summary">All places</span>
+        <span class="chip-count" id="filters-count"> (315)</span>
+        <span class="filters-caret" aria-hidden="true">▾</span>
+      </button>
+      <div class="filter-divider" aria-hidden="true"></div>
+      <div class="filter-group" role="group" aria-label="Map view, satellite, or list">
+        <button class="chip active" data-view="map"><span data-ic="map-trifold" data-w="both" data-size="15"></span><span class="view-label">Map</span></button>
+        <button class="chip" data-view="satellite"><span data-ic="globe-hemisphere-west" data-w="both" data-size="15"></span><span class="view-label">Satellite</span></button>
+        <button class="chip" data-view="list"><span data-ic="list-bullets" data-w="both" data-size="15"></span><span class="view-label">List</span></button>
+      </div>
+      <div class="filter-divider" aria-hidden="true"></div>
+      <a class="chip chip-browse" href="#browse" id="browse-jump" aria-label="Browse places by island and type">
+        <span data-ic="compass" data-size="15"></span><span class="view-label">Browse</span>
+      </a>
+      <button class="chip chip-icon-only" id="chrome-hide" type="button"
+              aria-label="Hide controls for a full-screen map" title="Hide controls">
+        <span data-ic="arrows-out" data-size="16"></span>
+      </button>
+    </div>
+
+    <div class="filter-sheet" id="filter-sheet" hidden>
+    <div class="search-row" role="search">
+      <span class="search-icon" data-ic="magnifying-glass" data-size="17"></span>
+      <input type="search" id="search-input" placeholder="Search by name, town or island"
+             aria-label="Search places by name, town or island" autocomplete="off" enterkeyhint="search" />
+    </div>
+    <div class="filter-divider" aria-hidden="true"></div>
+    <div class="filter-group" role="group" aria-label="Leash rules filter">
+      <button class="chip active" data-filter-type="all">All<span class="chip-count"></span></button>
+      <button class="chip" data-filter-type="off-leash"><span class="dot dot-offleash"></span>Off-leash<span class="chip-count"></span></button>
+      <button class="chip" data-filter-type="leashed"><span class="dot dot-leashed"></span>Leashed<span class="chip-count"></span></button>
+    </div>
+    <div class="filter-divider" aria-hidden="true"></div>
+    <div class="filter-group" role="group" aria-label="Category filter">
+      <button class="chip active" data-filter-cat="all">All types<span class="chip-count"></span></button>
+      <button class="chip" data-filter-cat="dog-park"><span class="chip-icon" data-icon="dog-park"></span>Dog parks<span class="chip-count"></span></button>
+      <button class="chip" data-filter-cat="park"><span class="chip-icon" data-icon="park"></span>Parks<span class="chip-count"></span></button>
+      <button class="chip" data-filter-cat="beach"><span class="chip-icon" data-icon="beach"></span>Beaches<span class="chip-count"></span></button>
+      <button class="chip" data-filter-cat="trail"><span class="chip-icon" data-icon="trail"></span>Trails<span class="chip-count"></span></button>
+      <button class="chip" data-filter-cat="patio"><span class="chip-icon" data-icon="patio"></span>Patios<span class="chip-count"></span></button>
+    </div>
+    <div class="filter-divider" aria-hidden="true"></div>
+    <div class="filter-group" role="group" aria-label="Hours filter">
+      <button class="chip" id="filter-open" type="button" aria-pressed="false"><span data-ic="clock" data-w="both" data-size="15"></span>Open now<span class="chip-count"></span></button>
+    </div>
+    <div class="filter-divider" id="reset-divider" aria-hidden="true" hidden></div>
+    <button class="chip chip-reset" id="filter-reset" hidden>&times; Reset</button>
+    </div><!-- /.filter-sheet -->
+  </div>
+
+  <!-- Phones: swipeable cards for the places in view (renderStrip() in app.js). -->
+  <div class="card-strip" id="card-strip" hidden>
+    <div class="card-track" id="card-track" role="list" aria-label="Places in view"></div>
+  </div>
+
+  <!-- Shown only while the chrome is hidden, so there's always one obvious way
+       back. A hide control with no visible way to undo it is a trap. -->
+  <button class="chrome-restore" id="chrome-restore" type="button" hidden>
+    <span data-ic="arrows-in" data-size="15"></span> Show controls
+  </button>
+
+  <!-- Park detail panel: slides in from the right on desktop, up from the
+       bottom on narrow screens. Non-blocking — the map stays interactive
+       (see .modal-backdrop's pointer-events in styles.css) — so this is a
+       non-modal dialog. -->
+  <div class="modal-backdrop" id="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="false" aria-labelledby="modal-title">
+      <button class="modal-close" id="modal-close" aria-label="Close">&times;</button>
+      <button class="modal-nav modal-prev" id="modal-prev" aria-label="Previous nearby place" hidden>&#8249;</button>
+      <button class="modal-nav modal-next" id="modal-next" aria-label="Next nearby place" hidden>&#8250;</button>
+      <div class="modal-hero" id="modal-hero">
+        <span class="hero-spinner" id="hero-spinner" hidden aria-hidden="true"></span>
+      </div>
+      <p class="modal-hero-credit" id="modal-hero-credit" hidden></p>
+      <div class="modal-body">
+        <div class="modal-badges" id="modal-badges"></div>
+        <h2 id="modal-title"></h2>
+        <p class="modal-address" id="modal-address"></p>
+        <p class="modal-desc" id="modal-desc"></p>
+
+        <div class="info-card info-dogs">
+          <h3><span data-ic="shield-check" data-size="15"></span>Dog rules</h3>
+          <p id="modal-dog-rules"></p>
+        </div>
+        <div class="info-grid">
+          <div class="info-card">
+            <h3><span data-ic="clock" data-size="15"></span>Hours</h3>
+            <p id="modal-hours"></p>
+          </div>
+          <div class="info-card">
+            <h3><span data-ic="list-checks" data-size="15"></span>Amenities</h3>
+            <ul class="amenity-list" id="modal-amenities"></ul>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <a id="modal-directions" class="btn btn-primary" target="_blank" rel="noopener"><span data-ic="navigation-arrow" data-size="17"></span>Get directions</a>
+          <a id="modal-streetview" class="btn btn-secondary" target="_blank" rel="noopener"><span data-ic="arrow-square-out" data-size="17"></span>View on Google Maps</a>
+        </div>
+        <p class="modal-updated" id="modal-updated" hidden></p>
+        <p class="modal-disclaimer">Check posted signs on arrival; rules and access change.
+          Pick up after your pup.
+          <button type="button" class="disclaimer-link" id="guide-link">Before you go &rarr;</button></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules &amp; safety guide. A full-page section rather than the side-panel
+       component the park detail uses, for two reasons: the island table needs
+       real width to read as a table, and this is the site's only genuinely
+       crawlable prose — "can dogs go on beaches in Hawaiʻi" is a far higher
+       volume query than any individual park name. Like the list view, it lives
+       in the DOM whether or not it's on screen, so crawlers see it. -->
+  <section class="guide" id="guide" hidden aria-labelledby="guide-title">
+    <button class="guide-close" id="guide-close" aria-label="Close rules and safety">&times;</button>
+    <div class="guide-inner">
+      <h2 id="guide-title">Dogs in Hawaiʻi: rules &amp; safety</h2>
+      <p class="guide-lede">Every county sets its own rules, and they genuinely contradict each
+        other: what's fine on Maui can be an offence on Kauaʻi. Here's what carries across
+        the whole state, and what changes island by island.</p>
+
+      <div class="guide-block guide-warn">
+        <h3><span data-ic="warning" data-w="fill" data-size="18"></span>Before you go</h3>
+        <p><strong>Check on arrival.</strong> Rules, hours and access change without notice.
+          Posted signs win over anything on this map.</p>
+      </div>
+
+      <div class="guide-block">
+        <h3>Two rules apply everywhere in Hawaiʻi</h3>
+        <ul class="guide-list">
+          <li><strong>State-park beaches are closed to dogs</strong>, leashed or not, on every
+            island. Service animals excepted. This quietly rules out many of the best-known
+            beaches, whichever island you're on.</li>
+          <li><strong>Give monk seals, honu and n&#275;n&#275; a wide berth.</strong> A dog can
+            seriously injure a seal pup, and a protective mother seal can badly injure your dog.</li>
+        </ul>
+      </div>
+
+      <div class="guide-block">
+        <h3>Where dogs stand, island by island</h3>
+        <div class="guide-table-wrap">
+          <table class="guide-table">
+            <thead>
+              <tr><th scope="col">Island</th><th scope="col">County parks</th><th scope="col">County beaches</th></tr>
+            </thead>
+            <tbody>
+              <tr data-island="Oahu">
+                <th scope="row">Oʻahu</th><td>Designated parks only</td><td>Designated beaches only</td>
+              </tr>
+              <tr data-island="Maui">
+                <th scope="row">Maui &middot; Molokaʻi &middot; L&#257;naʻi</th>
+                <td>Leashed, 10 ft max</td><td>Leashed, 10 ft max</td>
+              </tr>
+              <tr data-island="Kauai">
+                <th scope="row">Kauaʻi</th><td>Permit only</td><td>Permit only</td>
+              </tr>
+              <tr data-island="Hawaii Island">
+                <th scope="row">Hawaiʻi Island</th><td>Leashed, 6 ft max</td>
+                <td><strong>Not permitted</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="guide-note">State parks and National Park Service land run their own rules:
+          state parks are stricter (no dogs on beaches), NPS is often more permissive (leashed,
+          six feet). Each entry says which applies.</p>
+      </div>
+
+      <div class="guide-block">
+        <h3>Stay aware</h3>
+        <ul class="guide-list">
+          <li>Sand, lava rock and pavement get hot enough to burn paws; test it with your hand first.</li>
+          <li>Shorebreak and rip currents turn dangerous fast, even on calm-looking days.</li>
+          <li>Some trails cross active hunting areas, so wear bright colours.</li>
+          <li>Carry water for both of you. Shade is scarce, and so is cell signal.</li>
+        </ul>
+      </div>
+
+      <div class="guide-block">
+        <h3>About this map</h3>
+        <p>I&rsquo;m Shauna, a dog mom and rescue volunteer on Oʻahu who also fosters. I couldn&rsquo;t
+          find one good list of places to bring my dogs, so I built this map.</p>
+        <p>Every county writes its own dog rules, and they often contradict each other. I check each
+          place against the county code, the parks department or a published list, and anything I
+          can&rsquo;t confirm is flagged
+          <span class="tag tag-uncertain"><span data-ic="warning" data-w="fill" data-size="13"></span>Verify before visiting</span>.</p>
+        <p>Molokaʻi and L&#257;naʻi aren&rsquo;t included: with no passenger ferry, there&rsquo;s no
+          practical way to bring a dog to either.</p>
+
+        <div class="info-card">
+          <h3><span data-ic="books" data-size="16"></span>Data &amp; map sources</h3>
+          <ul class="about-sources">
+            <li><a href="https://www.honolulu.gov/dpr/dog-parks/" target="_blank" rel="noopener">City &amp; County of Honolulu, Dept. of Parks &amp; Recreation</a>: Oʻahu on-leash park designations &amp; GIS park data</li>
+            <li><a href="https://www.hawaiianhumane.org/dog-friendly-parks/" target="_blank" rel="noopener">Hawaiian Humane Society</a>: Oʻahu dog-friendly beach &amp; park lists</li>
+            <li><a href="https://www.mauicounty.gov/119/Parks-Recreation" target="_blank" rel="noopener">Maui County Parks &amp; Recreation</a>: Maui's official off-leash dog parks</li>
+            <li><a href="https://www.mauihumanesociety.org/beach-buddies-resource-page/" target="_blank" rel="noopener">Maui Humane Society</a>: Maui dog-friendly beach, park &amp; patio recommendations</li>
+            <li><a href="https://dlnr.hawaii.gov/recreation/nah/" target="_blank" rel="noopener">Hawaiʻi Division of Forestry &amp; Wildlife (N&#257; Ala Hele)</a> &amp; <a href="https://dlnr.hawaii.gov/dsp/" target="_blank" rel="noopener">Division of State Parks</a>: trail &amp; state park dog policies</li>
+            <li><a href="https://www.hawaiicounty.gov/departments/parks-and-recreation" target="_blank" rel="noopener">Hawaiʻi County Parks &amp; Recreation</a> &amp; <a href="https://geoportal.hawaii.gov/" target="_blank" rel="noopener">Hawaiʻi Statewide GIS</a>: Hawaiʻi Island park data &amp; the county leash ordinance</li>
+            <li><a href="https://hihs.org/" target="_blank" rel="noopener">Hawaiʻi Island Humane Society</a>: the island's two public off-leash Bark Parks</li>
+            <li><a href="https://www.nps.gov/puhe/" target="_blank" rel="noopener">National Park Service</a>: Puʻukohol&#257; Heiau pet rules</li>
+            <li><a href="https://www.kauai.gov/Government/Departments-Agencies/Parks-Recreation" target="_blank" rel="noopener">Kauaʻi County</a> &amp; <a href="https://kauaihumane.org/" target="_blank" rel="noopener">Kauaʻi Humane Society</a>: Kauaʻi park ordinances &amp; dog park info</li>
+            <li><a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> &amp; <a href="https://maplibre.org/" target="_blank" rel="noopener">MapLibre GL JS</a>: map tiles &amp; rendering</li>
+            <li><a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a>: satellite imagery &amp; hillshade</li>
+            <li><a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>: place photos (public domain &amp; Creative Commons licensed)</li>
+          </ul>
+        </div>
+
+        <!-- Crawl path into the generated static pages (tools/build-pages.mjs).
+             The map itself is one URL whose content is all written by JS, so
+             without real <a href>s here every one of the ~300 generated pages
+             would depend on the sitemap alone to be discovered. These are also
+             genuinely useful: a text index for anyone who'd rather read than pan. -->
+        <nav class="about-browse" aria-label="Browse all places">
+          <h3><span data-ic="compass" data-size="16"></span>Browse every place</h3>
+          <p class="about-browse-row"><strong>By island</strong>
+            <a href="/oahu/">Oʻahu</a><a href="/maui/">Maui</a><a href="/kauai/">Kauaʻi</a><a href="/hawaii-island/">Hawaiʻi Island</a></p>
+          <p class="about-browse-row"><strong>By type</strong>
+            <a href="/dog-parks/">Dog parks</a><a href="/parks/">Parks</a><a href="/beaches/">Beaches</a><a href="/trails/">Trails</a><a href="/patios/">Patios</a></p>
+          <p class="about-browse-row"><strong>Guides</strong>
+            <a href="/rules/">Dog rules by island</a><a href="/browse/">Full A–Z index</a></p>
+        </nav>
+
+        <p class="about-credit"><a class="thread-credit" href="https://shauna.digital" target="_blank" rel="noopener" aria-label="Built with love by shauna.digital">Built with <svg class="thread-credit__heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg> by shauna.digital</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Below the map (Oct 2026). The map and every control above stay fixed on
+       the first screen exactly as before; this spacer is one screen tall and
+       lets pointer events through to the map, and the section after it slides
+       up over the map as the page scrolls. Scrolling over the map still zooms
+       the map, so the Browse chip in the filter bar is the way down. Content
+       between the markers is generated by tools/build-pages.mjs. -->
+  <div class="home-spacer" aria-hidden="true"></div>
+  <section class="home-below" id="browse" aria-label="Browse dog-friendly places">
+  <!-- home-below:start (generated by tools/build-pages.mjs; edit there) -->
+  <div class="hb-inner">
+    <button class="hb-back" type="button" id="back-to-map"><svg class="ic" viewBox="0 0 256 256" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M228.92,49.69a8,8,0,0,0-6.86-1.45L160.93,63.52,99.58,32.84a8,8,0,0,0-5.52-.6l-64,16A8,8,0,0,0,24,56V200a8,8,0,0,0,9.94,7.76l61.13-15.28,61.35,30.68A8.15,8.15,0,0,0,160,224a8,8,0,0,0,1.94-.24l64-16A8,8,0,0,0,232,200V56A8,8,0,0,0,228.92,49.69ZM104,52.94l48,24V203.06l-48-24ZM40,62.25l48-12v127.5l-48,12Zm176,131.5-48,12V78.25l48-12Z"/></svg>Back to the map</button>
+    <h2>Find a dog-friendly spot in Hawaiʻi</h2>
+    <p class="hb-lede">315 places across four islands where your dog is welcome, each with its leash rule
+      and a flag on anything not officially confirmed.</p>
+
+    <h3>Browse by island</h3>
+    <ul class="hb-islands">
+      <li><a class="hb-island" href="/oahu/">
+      <span class="hb-island-name">Oʻahu</span>
+      <span class="hb-island-count">152 spots</span>
+      <span class="hb-island-mix">57 beaches · 53 parks · 18 restaurant patios</span>
+      <span class="hb-island-rule">Dogs only at designated parks and beaches</span>
+    </a></li>
+      <li><a class="hb-island" href="/maui/">
+      <span class="hb-island-name">Maui</span>
+      <span class="hb-island-count">57 spots</span>
+      <span class="hb-island-mix">25 beaches · 16 restaurant patios · 7 parks</span>
+      <span class="hb-island-rule">Leashed dogs welcome in county parks and on county beaches</span>
+    </a></li>
+      <li><a class="hb-island" href="/kauai/">
+      <span class="hb-island-name">Kauaʻi</span>
+      <span class="hb-island-count">16 spots</span>
+      <span class="hb-island-mix">7 trails · 4 restaurant patios · 3 dog parks</span>
+      <span class="hb-island-rule">County parks and beaches by permit only</span>
+    </a></li>
+      <li><a class="hb-island" href="/hawaii-island/">
+      <span class="hb-island-name">Hawaiʻi Island</span>
+      <span class="hb-island-count">90 spots</span>
+      <span class="hb-island-mix">76 parks · 9 trails · 3 beaches</span>
+      <span class="hb-island-rule">Leashed in county parks, not on county beaches</span>
+    </a></li>
+    </ul>
+
+    <h3>Browse by type</h3>
+    <ul class="hb-types">
+      <li><a class="hb-type" href="/dog-parks/"><svg class="ic" viewBox="0 0 256 256" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M212,80a28,28,0,1,0,28,28A28,28,0,0,0,212,80Zm0,40a12,12,0,1,1,12-12A12,12,0,0,1,212,120ZM72,108a28,28,0,1,0-28,28A28,28,0,0,0,72,108ZM44,120a12,12,0,1,1,12-12A12,12,0,0,1,44,120ZM92,88A28,28,0,1,0,64,60,28,28,0,0,0,92,88Zm0-40A12,12,0,1,1,80,60,12,12,0,0,1,92,48Zm72,40a28,28,0,1,0-28-28A28,28,0,0,0,164,88Zm0-40a12,12,0,1,1-12,12A12,12,0,0,1,164,48Zm23.12,100.86a35.3,35.3,0,0,1-16.87-21.14,44,44,0,0,0-84.5,0A35.25,35.25,0,0,1,69,148.82,40,40,0,0,0,88,224a39.48,39.48,0,0,0,15.52-3.13,64.09,64.09,0,0,1,48.87,0,40,40,0,0,0,34.73-72ZM168,208a24,24,0,0,1-9.45-1.93,80.14,80.14,0,0,0-61.19,0,24,24,0,0,1-20.71-43.26,51.22,51.22,0,0,0,24.46-30.67,28,28,0,0,1,53.78,0,51.27,51.27,0,0,0,24.53,30.71A24,24,0,0,1,168,208Z"/></svg><span>Dog parks</span><span class="hb-type-count">25</span></a></li>
+      <li><a class="hb-type" href="/parks/"><svg class="ic" viewBox="0 0 256 256" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M198.1,62.59a76,76,0,0,0-140.2,0A71.71,71.71,0,0,0,16,127.8C15.9,166,48,199,86.14,200A72.09,72.09,0,0,0,120,192.47V232a8,8,0,0,0,16,0V192.47A72.17,72.17,0,0,0,168,200l1.82,0C208,199,240.11,166,240,127.8A71.71,71.71,0,0,0,198.1,62.59ZM169.45,184a56.08,56.08,0,0,1-33.45-10v-41l43.58-21.78a8,8,0,1,0-7.16-14.32L136,115.06V88a8,8,0,0,0-16,0v51.06L83.58,120.84a8,8,0,1,0-7.16,14.32L120,156.94v17a56,56,0,0,1-33.45,10C56.9,183.23,31.92,157.52,32,127.84A55.77,55.77,0,0,1,67.11,76a8,8,0,0,0,4.53-4.67,60,60,0,0,1,112.72,0A8,8,0,0,0,188.89,76,55.79,55.79,0,0,1,224,127.84C224.08,157.52,199.1,183.23,169.45,184Z"/></svg><span>Parks</span><span class="hb-type-count">136</span></a></li>
+      <li><a class="hb-type" href="/beaches/"><svg class="ic" viewBox="0 0 256 256" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M222.16,177.25a8,8,0,0,1-1,11.25c-17.36,14.39-32.86,19.5-47,19.5-18.58,0-34.82-8.82-49.93-17-25.35-13.76-47.24-25.64-79.07.74a8,8,0,1,1-10.22-12.31c40.17-33.28,70.32-16.92,96.93-2.48,25.35,13.75,47.24,25.63,79.07-.74A8,8,0,0,1,222.16,177.25Zm-11.27-57c-31.83,26.38-53.72,14.5-79.07.74-26.61-14.43-56.76-30.79-96.93,2.49a8,8,0,0,0,10.22,12.31c31.83-26.38,53.72-14.5,79.07-.74,15.11,8.19,31.35,17,49.93,17,14.14,0,29.64-5.11,47-19.5a8,8,0,1,0-10.22-12.31ZM45.11,79.8c31.83-26.37,53.72-14.49,79.07-.74,15.11,8.2,31.35,17,49.93,17,14.14,0,29.64-5.12,47-19.5a8,8,0,1,0-10.22-12.31c-31.83,26.38-53.72,14.5-79.07.74C105.21,50.58,75.06,34.22,34.89,67.5A8,8,0,1,0,45.11,79.8Z"/></svg><span>Beaches</span><span class="hb-type-count">87</span></a></li>
+      <li><a class="hb-type" href="/trails/"><svg class="ic" viewBox="0 0 256 256" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M164,80a28,28,0,1,0-28-28A28,28,0,0,0,164,80Zm0-40a12,12,0,1,1-12,12A12,12,0,0,1,164,40Zm90.88,155.92-54.56-92.08A15.87,15.87,0,0,0,186.55,96h0a15.85,15.85,0,0,0-13.76,7.84L146.63,148l-44.84-76.1a16,16,0,0,0-27.58,0L1.11,195.94A8,8,0,0,0,8,208H248a8,8,0,0,0,6.88-12.08ZM88,80l23.57,40H64.43ZM22,192l33-56h66l18.74,31.8,0,0L154,192Zm150.57,0-16.66-28.28L186.55,112,234,192Z"/></svg><span>Trails</span><span class="hb-type-count">29</span></a></li>
+      <li><a class="hb-type" href="/patios/"><svg class="ic" viewBox="0 0 256 256" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M224,104h-8.37a88,88,0,0,0-175.26,0H32a8,8,0,0,0-8,8,104.35,104.35,0,0,0,56,92.28V208a16,16,0,0,0,16,16h64a16,16,0,0,0,16-16v-3.72A104.35,104.35,0,0,0,232,112,8,8,0,0,0,224,104Zm-24.46,0H148.12a71.84,71.84,0,0,1,41.27-29.57A71.45,71.45,0,0,1,199.54,104ZM173.48,56.23q2.75,2.25,5.27,4.75a87.92,87.92,0,0,0-49.15,43H100.1A72.26,72.26,0,0,1,168,56C169.83,56,171.66,56.09,173.48,56.23ZM128,40a71.87,71.87,0,0,1,19,2.57A88.36,88.36,0,0,0,83.33,104H56.46A72.08,72.08,0,0,1,128,40Zm36.66,152A8,8,0,0,0,160,199.3V208H96v-8.7A8,8,0,0,0,91.34,192a88.29,88.29,0,0,1-51-72H215.63A88.29,88.29,0,0,1,164.66,192Z"/></svg><span>Restaurant patios</span><span class="hb-type-count">38</span></a></li>
+    </ul>
+
+    <p class="hb-more"><a href="/rules/">Dog rules island by island</a><a href="/browse/">Every place, A to Z</a></p>
+  </div>
+  <!-- home-below:end -->
+  </section>
+  <script>
+    (function () {
+      var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var below = document.getElementById("browse");
+      document.getElementById("browse-jump").addEventListener("click", function (e) {
+        e.preventDefault();
+        below.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+      });
+      document.addEventListener("click", function (e) {
+        if (e.target.closest && e.target.closest("#back-to-map")) {
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        }
+      });
+      // The list view is a full-screen overlay that sits under this section,
+      // so opening it from a half-scrolled page jumps back to the top first.
+      var list = document.getElementById("list-view");
+      new MutationObserver(function () {
+        if (!list.hidden && window.scrollY) window.scrollTo(0, 0);
+      }).observe(list, { attributes: true, attributeFilter: ["hidden"] });
+    })();
+  </script>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="/js/track.js?v=3"></script>
+  <script src="/js/icons.js?v=2"></script>
+  <script src="/js/parks-data.js?v=14"></script>
+  <script src="/js/parks-updated.js?v=2"></script>
+  <script src="/js/hours.js?v=2"></script>
+  <script src="/js/app.js?v=27"></script>
+</body>
+</html>

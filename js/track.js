@@ -58,7 +58,7 @@
       window.hdmTrack("directions", { page: page });
     } else if (href.indexOf("google.com/maps/search") !== -1) {
       window.hdmTrack("google-maps", { page: page });
-    } else if (href.indexOf("/?place=") === 0) {
+    } else if (href.indexOf("/map/?place=") === 0 || href.indexOf("/?place=") === 0) {
       window.hdmTrack("show-on-map", { page: page });
     } else if (a.classList.contains("site-nav-cta")) {
       window.hdmTrack("open-map", { page: page });

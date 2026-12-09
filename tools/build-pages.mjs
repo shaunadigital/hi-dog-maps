@@ -319,7 +319,7 @@ ${ld}
   <nav class="site-nav">
     <a href="/browse/">Browse</a>
     <a href="/rules/">Rules &amp; safety</a>
-    <a class="site-nav-cta" href="/">Open the map</a>
+    <a class="site-nav-cta" href="/map/">Open the map</a>
   </nav>
 </header>
 ${breadcrumb ? `<nav class="crumbs" aria-label="Breadcrumb">${breadcrumb}</nav>` : ""}
@@ -342,7 +342,7 @@ ${body}
   </p>
   <p class="foot-credit"><a class="thread-credit" href="https://shauna.digital" target="_blank" rel="noopener" aria-label="Built with love by shauna.digital">Built with <svg class="thread-credit__heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg> by shauna.digital</a></p>
 </footer>
-<script src="/js/track.js?v=2" defer></script>
+<script src="/js/track.js?v=3" defer></script>
 ${scripts}
 </body>
 </html>
@@ -539,7 +539,7 @@ function placePage(p) {
   </div>
 
   <div class="actions">
-    <a class="btn btn-primary" href="/?place=${p._slug}">${icon("map-pin", 18)}Show on the map</a>
+    <a class="btn btn-primary" href="/map/?place=${p._slug}">${icon("map-pin", 18)}Show on the map</a>
     <a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=${p.lat},${p.lng}" target="_blank" rel="noopener">${icon("navigation-arrow", 18)}Get directions</a>
   </div>
 
@@ -731,7 +731,7 @@ ${jumpLinks([
   { href: "#rule", label: "Leash rule" }
 ])}
 
-${hubMap(list, `dog-friendly places on ${isle.name}`, `/?island=${encodeURIComponent(isle.key)}`)}
+${hubMap(list, `dog-friendly places on ${isle.name}`, `/map/?island=${encodeURIComponent(isle.key)}`)}
 
 <section class="panel panel-dogs" id="rule">
   <h2>The rule on ${esc(isle.name)}</h2>
@@ -903,7 +903,7 @@ ${missing.length
         }</p>`
       : ""}
 
-${hubMap(list, `dog-friendly ${cat.many.toLowerCase()} in Hawaiʻi`, `/?cat=${cat.key}`)}
+${hubMap(list, `dog-friendly ${cat.many.toLowerCase()} in Hawaiʻi`, `/map/?cat=${cat.key}`)}
 
 ${cat.key === "dog-park" ? dogParkTable(list) : ""}
 
@@ -1007,7 +1007,7 @@ function islandBeachPage(isle) {
 <h1>Dog-Friendly Beaches on ${esc(isle.name)}</h1>
 <p class="lede">${list.length} beaches on ${esc(isle.name)} where you can bring your dog, by area: ${groups.map(([r, items]) => `<a href="#${slugify(r)}">${esc(r)}</a> (${items.length})`).join(", ")}.</p>
 
-${hubMap(list, `dog-friendly beaches on ${isle.name}`, `/?island=${encodeURIComponent(isle.key)}&cat=beach`)}
+${hubMap(list, `dog-friendly beaches on ${isle.name}`, `/map/?island=${encodeURIComponent(isle.key)}&cat=beach`)}
 
 <section class="panel panel-dogs">
   <h2>The beach rule on ${esc(isle.name)}</h2>
@@ -1599,6 +1599,7 @@ urls.push({ loc: "/browse/", pri: "0.6" });
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${ORIGIN}/</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>${ORIGIN}/map/</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
 ${urls
   .map(
     (u) =>
@@ -1614,8 +1615,9 @@ writeFileSync(join(ROOT, "sitemap.xml"), sitemap, "utf8");
    overwrites the first two at runtime, but crawlers, link unfurlers and the
    first paint all see the static number, which used to be "0 spots". Synced
    here so it can't go stale when places are added. */
-{
-  const idxPath = join(ROOT, "index.html");
+// Synced in both copies of the map app: the home page and /map/.
+for (const idxFile of ["index.html", "map/index.html"]) {
+  const idxPath = join(ROOT, idxFile);
   const n = PARKS.length;
   const before = readFileSync(idxPath, "utf8");
   const after = before

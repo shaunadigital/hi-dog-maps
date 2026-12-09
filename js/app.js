@@ -224,7 +224,7 @@
          straight seams across the sea; a polygon outline also rings every
          inland pond. The rings in the file are clockwise, so the right-hand
          side (positive line-offset) is the sea. */
-      style.sources.coast = { type: "geojson", data: "js/hawaii-coast.json?v=1" };
+      style.sources.coast = { type: "geojson", data: "/js/hawaii-coast.json?v=2" };
       const coastLine = function (id, paint) {
         return { id: id, type: "line", source: "coast", layout: { "line-join": "round" }, paint: paint };
       };
