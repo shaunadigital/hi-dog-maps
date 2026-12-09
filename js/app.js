@@ -330,7 +330,7 @@
   }
 
   /* ---------- State + features ---------- */
-  const state = { filterType: "all", filterCat: "all", openNow: false, query: "", queryRaw: "" };
+  const state = { filterType: "all", filterCat: "all", openNow: false, query: "", queryRaw: "", userLoc: null };
   // "Open now" (Dec 2026): js/hours.js reads the free-text hours; places it can't read are left out, not guessed.
   const openNow = function (p) { return window.HDMHours ? HDMHours.isOpenNow(p) : null; };
   const openBtn = document.getElementById("filter-open");
@@ -397,6 +397,7 @@
 
   /* ---------- Map ---------- */
   let map = null;
+  let geolocateCtrl = null;
   const countEl = document.getElementById("result-count");
 
   function buildMap(style) {
@@ -464,6 +465,14 @@
     });
     map.addControl(geolocate, "top-right");
     geolocate.on("trackuserlocationstart", function () { track("near-me", { page: "map" }); });
+    geolocateCtrl = geolocate;
+    // Any fix (from ?near=me or the button) sorts the list nearest-first.
+    geolocate.on("geolocate", function (pos) {
+      const first = !state.userLoc;
+      state.userLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      // The camera is on the visitor now, so an ?island= start no longer applies.
+      if (first) { initialIsland = null; renderListView(); syncUrl(); }
+    });
     // Run setup once — 'load' can be missed if the first render is gated (e.g. the
     // container wasn't laid out / compositing yet), so 'idle' + a poll are fallbacks.
     let setupDone = false;
@@ -557,6 +566,12 @@
     // After fitAll, so the deep link's flyTo isn't immediately overwritten by
     // the all-islands jump.
     openFromQuery();
+    // ?near=me: ask for the visitor's location once the map is up. The control
+    // centres on it and the geolocate handler sorts the list. Declining just
+    // leaves the normal view. A ?place= link wins: its fly-in is the point.
+    if (wantNearMe && !hasPlaceParam()) {
+      try { geolocateCtrl.trigger(); } catch (e) {}
+    }
     // Pins paint on the next frame or two; drop the loading pill once the map
     // settles, with a timer as the backstop for panes that never fire idle.
     map.once("idle", hideLoading);
@@ -1101,6 +1116,10 @@
     return "";
   }
 
+  function hasPlaceParam() {
+    try { return !!new URLSearchParams(window.location.search).get("place"); } catch (e) { return false; }
+  }
+
   function openFromQuery() {
     let slug;
     try {
@@ -1315,6 +1334,7 @@
     state.query = foldText(state.queryRaw);
     refresh();
     updateResetVisibility();
+    filtersTouched();
     clearTimeout(searchFitTimer);
     searchFitTimer = setTimeout(function () {
       if (visibleParks().length) fitAll(true);
@@ -1366,6 +1386,7 @@
       refresh();
       fitAll(true);
       updateResetVisibility();
+      filtersTouched();
       track("filter", { leash: state.filterType });
     });
   });
@@ -1378,6 +1399,7 @@
       refresh();
       fitAll(true);
       updateResetVisibility();
+      filtersTouched();
       track("filter", { category: state.filterCat });
     });
   });
@@ -1390,6 +1412,7 @@
       refresh();
       fitAll(true);
       updateResetVisibility();
+      filtersTouched();
       track("filter", { openNow: state.openNow });
     });
     // Places open and close while the page sits open; re-check every 5 minutes.
@@ -1413,6 +1436,7 @@
     refresh();
     fitAll(true);
     updateResetVisibility();
+    filtersTouched();
   });
 
   /* ---------- List view ---------- */
@@ -1431,10 +1455,17 @@
   const listGrid = document.getElementById("list-grid");
   const listViewCount = document.getElementById("list-view-count");
 
+  function milesFromUser(p) {
+    return distKm(state.userLoc.lat, state.userLoc.lng, p.lat, p.lng) * 0.621371;
+  }
+
   function renderListView() {
-    const parks = visibleParks().slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+    const loc = state.userLoc;
+    const parks = visibleParks().slice().sort(loc
+      ? function (a, b) { return milesFromUser(a) - milesFromUser(b); }
+      : function (a, b) { return a.name.localeCompare(b.name); });
     listViewCount.textContent = parks.length + (parks.length === 1 ? " place" : " places") +
-      " matching your filters";
+      " matching your filters" + (loc ? ", nearest first" : "");
     if (parks.length === 0) {
       listGrid.innerHTML = '<li class="list-empty">No matches. Try different filters or a different search.</li>';
       return;
@@ -1459,13 +1490,18 @@
             '<div class="list-card-meta">' +
               escapeHtml((CATEGORY_LABEL[park.category] || "") + " · " + (park.region || "") +
                 (park.island ? ", " + park.island : "") +
-                (park.type === "off-leash" ? " · Off-leash" : " · Leashed")) +
+                (park.type === "off-leash" ? " · Off-leash" : " · Leashed") +
+                (loc ? " · " + formatMiles(milesFromUser(park)) : "")) +
             "</div>" +
             '<p class="list-card-desc">' + escapeHtml(park.description || "") + "</p>" +
           "</button>" +
         "</li>"
       );
     }).join("");
+  }
+
+  function formatMiles(mi) {
+    return (mi < 10 ? mi.toFixed(1) : String(Math.round(mi))) + " mi";
   }
 
   listGrid.addEventListener("click", function (e) {
@@ -1892,7 +1928,8 @@
   function closeGuide() {
     guideEl.hidden = true;
     updateStripVisibility();
-    if (history.replaceState) history.replaceState(null, "", location.pathname);
+    // Keep the filter params: closing the guide shouldn't unfilter a shared link.
+    if (history.replaceState) history.replaceState(null, "", location.pathname + location.search);
   }
 
   document.getElementById("guide-trigger").addEventListener("click", function () { openGuide(); });
@@ -2036,33 +2073,84 @@
   }
   injectStructuredData();
 
-  /* ---------- ?cat= and ?q= deep links ---------- */
-  // The category hubs link to /?cat=beach so "Open the full map" lands on the
-  // map already filtered to what the page was about. Applied before the map
-  // exists, so the first refresh() and fitInitial() already use it.
+  /* ---------- URL filters (deep links + shareable state) ---------- */
+  // Links can open the map already filtered:
+  //   ?island=oahu|maui|kauai|hawaii-island   starting view on that island
+  //   ?type=dog-parks|parks|beaches|trails|patios
+  //   ?leash=off|on
+  //   ?q=<search>
+  //   ?near=me   ask for location, centre there, list nearest-first
+  // Older links still work: ?cat=beach (the category hubs) and ?island=Maui
+  // (the island hubs; matched through slugifyName, so any casing works).
+  // ?place= is handled separately by openFromQuery() and never touched here.
+  // Applied before the map exists, so the first refresh() and fitInitial()
+  // already use it. syncUrl() writes the same params back as filters change.
+  const LEASH_PARAM = { off: "off-leash", on: "leashed" };
+  const CAT_SLUG = {}; // "dog-parks" -> "dog-park", built from the chip labels
+  Object.keys(CAT_PLURAL).forEach(function (k) { CAT_SLUG[slugifyName(CAT_PLURAL[k])] = k; });
+  const ISLAND_SLUG = {}; // "hawaii-island" -> "Hawaii Island"
+  PARKS.forEach(function (p) { if (p.island) ISLAND_SLUG[slugifyName(p.island)] = p.island; });
+  let wantNearMe = false;
+
+  function setChipActive(attr, value) {
+    document.querySelectorAll("[" + attr + "]").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute(attr) === value);
+    });
+  }
+
   (function applyQueryFilters() {
     let params;
     try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
-    const cat = params.get("cat");
-    if (cat && CAT_PLURAL[cat]) {
+    const typeRaw = (params.get("type") || params.get("cat") || "").toLowerCase();
+    const cat = CAT_SLUG[typeRaw] || (CAT_PLURAL[typeRaw] ? typeRaw : null);
+    if (cat) {
       state.filterCat = cat;
-      document.querySelectorAll("[data-filter-cat]").forEach(function (b) {
-        b.classList.toggle("active", b.getAttribute("data-filter-cat") === cat);
-      });
+      setChipActive("data-filter-cat", cat);
     }
-    const isl = params.get("island");
-    if (isl && PARKS.some(function (p) { return p.island === isl; })) initialIsland = isl;
+    const leash = LEASH_PARAM[(params.get("leash") || "").toLowerCase()];
+    if (leash) {
+      state.filterType = leash;
+      setChipActive("data-filter-type", leash);
+    }
+    const isl = ISLAND_SLUG[slugifyName(params.get("island") || "")];
+    if (isl) initialIsland = isl;
     const q = params.get("q");
     if (q && searchInput) {
       searchInput.value = q.slice(0, 60);
       state.queryRaw = searchInput.value.trim();
       state.query = foldText(state.queryRaw);
     }
-    if (state.filterCat !== "all" || state.query) {
+    wantNearMe = (params.get("near") || "").toLowerCase() === "me";
+    if (state.filterCat !== "all" || state.filterType !== "all" || state.query) {
       updateResetVisibility();
       updateFilterSummary(visibleParks().length);
     }
   })();
+
+  // Called after any filter change the visitor makes. Those changes refit to
+  // every matching place, so an ?island= starting view no longer describes
+  // what's on screen and is dropped.
+  function filtersTouched() {
+    initialIsland = null;
+    syncUrl();
+  }
+
+  // Rewrites the filter params to match the current state, in place (no reload,
+  // no history entry), so the address bar is always a shareable link. Leaves
+  // every other param (?place=, utm_*, …) and the hash alone.
+  function syncUrl() {
+    if (!history.replaceState) return;
+    let params;
+    try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
+    ["island", "type", "cat", "leash", "q", "near"].forEach(function (k) { params.delete(k); });
+    if (initialIsland) params.set("island", slugifyName(initialIsland));
+    if (state.filterCat !== "all") params.set("type", slugifyName(CAT_PLURAL[state.filterCat] || state.filterCat));
+    if (state.filterType !== "all") params.set("leash", state.filterType === "off-leash" ? "off" : "on");
+    if (state.queryRaw) params.set("q", state.queryRaw);
+    if (state.userLoc) params.set("near", "me");
+    const qs = params.toString();
+    history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+  }
 
   // The map palette is baked into the style at load, so if the device flips
   // between light and dark while the page is open (sunset auto-switch), reload
