@@ -472,6 +472,10 @@
       state.userLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
       // The camera is on the visitor now, so an ?island= start no longer applies.
       if (first) { initialIsland = null; renderListView(); syncUrl(); }
+      // ?near=me: replace the control's street-level zoom, once, with a view
+      // of the visitor plus the nearest matches. The locate button itself is
+      // untouched: pressing it later still centres and follows as before.
+      if (nearMeFitPending) { nearMeFitPending = false; fitNearMe(state.userLoc); }
     });
     // Run setup once — 'load' can be missed if the first render is gated (e.g. the
     // container wasn't laid out / compositing yet), so 'idle' + a poll are fallbacks.
@@ -570,7 +574,8 @@
     // centres on it and the geolocate handler sorts the list. Declining just
     // leaves the normal view. A ?place= link wins: its fly-in is the point.
     if (wantNearMe && !hasPlaceParam()) {
-      try { geolocateCtrl.trigger(); } catch (e) {}
+      nearMeFitPending = true;
+      try { geolocateCtrl.trigger(); } catch (e) { nearMeFitPending = false; }
     }
     // Pins paint on the next frame or two; drop the loading pill once the map
     // settles, with a timer as the backstop for panes that never fire idle.
@@ -945,6 +950,113 @@
       }
     }
     apply(cameraForPadded(all));
+  }
+
+  /* ---------- ?near=me first view ----------
+     The locate control's own camera is street level (z15+), which shows the
+     blue dot and maybe one pin: no way to judge what is near. Instead fit the
+     visitor plus the NEAR_ME_COUNT nearest places that pass the filters,
+     between NEAR_ME_MIN_ZOOM and NEAR_ME_MAX_ZOOM.
+     - If all of them don't fit at the floor zoom, take the largest nearest-k
+       that does, so the dot and the closest matches stay on screen.
+     - If not even the single nearest match fits at the floor (another island,
+       or the visitor is out at sea), show the visitor's island instead, with
+       the dot. That is the one case allowed below the floor: an island does
+       not fit at z10 on any screen. The list still sorts nearest first.
+     Our move cancels the control's fit and drops it out of follow mode (it
+     does that on any camera move it didn't make), so later location updates
+     don't snap the camera back to street level. */
+  const NEAR_ME_COUNT = 8;
+  const NEAR_ME_MIN_ZOOM = 10;
+  const NEAR_ME_MAX_ZOOM = 14;
+  const NEAR_ME_ISLAND_KM = 120; // nearest place beyond this: not on any covered island
+  let nearMeFitPending = false;
+
+  function nearMePadding() {
+    const pad = padding();
+    const header = document.querySelector(".top-left");
+    const headerBottom = header ? Math.ceil(header.getBoundingClientRect().bottom) : 76;
+    const panel = document.querySelector(".filter-panel");
+    const panelH = panel ? Math.ceil(panel.getBoundingClientRect().height) : 90;
+    const phone = !!(mobileQuery && mobileQuery.matches);
+    // Pins are bottom-anchored and 40px tall, so the top needs the header plus
+    // a pin. On phones the card strip (6 + 92 + 10px, 8px above the bar)
+    // appears at this zoom, so the bottom clears the bar AND the strip.
+    const STRIP_H = 116;
+    return {
+      top: headerBottom + 12 + 40,
+      bottom: panelH + 12 + 12 + (phone ? STRIP_H : 0),
+      left: pad.left + 16,
+      right: pad.right + 16
+    };
+  }
+
+  // `points[0]` is the visitor (a centred dot); the rest are places (pins sit
+  // ABOVE their coordinate). cameraForBounds fits a flat map, but the view is
+  // tilted 20°, which pushes the bottom of the frame outward by 10px or more:
+  // enough to put the nearest pin under the filter bar on a desktop. So the
+  // flat fit is checked against the tilted projection and eased out in small
+  // steps until every point clears the chrome.
+  function nearMeCam(points) {
+    const b = new maplibregl.LngLatBounds();
+    points.forEach(function (pt) { b.extend(pt); });
+    const pad = nearMePadding();
+    let cam;
+    try { cam = map.cameraForBounds(b, { padding: pad, maxZoom: NEAR_ME_MAX_ZOOM }); }
+    catch (e) { return null; }
+    if (!cam) return null;
+    let tr;
+    try { tr = map.transform.clone(); } catch (e) { return cam; }
+    if (!tr || typeof tr.locationPoint !== "function") return cam;
+    const W = window.innerWidth, H = window.innerHeight;
+    const fits = function () {
+      for (let i = 0; i < points.length; i++) {
+        const q = tr.locationPoint(maplibregl.LngLat.convert(points[i]));
+        const top = i === 0 ? q.y - 12 : q.y; // pad.top already reserves the 40px pin
+        const bottom = i === 0 ? q.y + 12 : q.y;
+        if (q.x < pad.left || q.x > W - pad.right || top < pad.top || bottom > H - pad.bottom) return false;
+      }
+      return true;
+    };
+    const center = maplibregl.LngLat.convert(cam.center);
+    for (let z = cam.zoom; z > 4; z -= 0.05) {
+      tr.pitch = 20; tr.bearing = 0; tr.zoom = z; tr.center = center;
+      if (fits()) return { center: center, zoom: z };
+    }
+    return cam;
+  }
+
+  function fitNearMe(loc) {
+    if (!map || !loc) return;
+    const me = [loc.lng, loc.lat];
+    const ranked = PARKS
+      .filter(passesFilters)
+      .map(function (p) { return { p: p, d: distKm(loc.lat, loc.lng, p.lat, p.lng) }; })
+      .sort(function (a, z) { return a.d - z.d; })
+      .slice(0, NEAR_ME_COUNT);
+    let cam = null;
+    for (let k = ranked.length; k >= 1; k--) {
+      const c = nearMeCam([me].concat(ranked.slice(0, k).map(function (r) { return [r.p.lng, r.p.lat]; })));
+      if (c && c.zoom >= NEAR_ME_MIN_ZOOM) { cam = c; break; }
+    }
+    if (!cam) {
+      // Very far from any match: the visitor's own island, with the dot.
+      let nearest = null, nd = Infinity;
+      PARKS.forEach(function (p) {
+        const d = distKm(loc.lat, loc.lng, p.lat, p.lng);
+        if (d < nd) { nd = d; nearest = p; }
+      });
+      if (nearest && nd <= NEAR_ME_ISLAND_KM) {
+        const pts = [me];
+        PARKS.forEach(function (p) { if (p.island === nearest.island) pts.push([p.lng, p.lat]); });
+        cam = nearMeCam(pts);
+      }
+      if (!cam) cam = { center: maplibregl.LngLat.convert(me), zoom: NEAR_ME_MIN_ZOOM };
+    }
+    cam.zoom = Math.min(NEAR_ME_MAX_ZOOM, cam.zoom);
+    const target = { center: cam.center, zoom: cam.zoom, pitch: 20, bearing: 0 };
+    if (REDUCED_MOTION) map.jumpTo(target);
+    else map.easeTo(Object.assign({ duration: 900 }, target));
   }
 
   function applyCamera(cam, animate) {
@@ -1608,7 +1720,10 @@
     if (!strip) return;
     if (!stripAllowed()) { strip.hidden = true; return; }
     const b = map.getBounds();
-    const c = map.getCenter();
+    // Nearest first from the visitor when their location is on screen
+    // (?near=me or the locate button); otherwise from the middle of the map.
+    const u = state.userLoc;
+    const c = u && b.contains([u.lng, u.lat]) ? u : map.getCenter();
     const list = [];
     PARKS.forEach(function (p, idx) {
       if (passesFilters(p) && b.contains([p.lng, p.lat])) {
