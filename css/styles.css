@@ -1633,3 +1633,40 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
   width: max(100%, 44px); height: max(100%, 44px);
   transform: translate(-50%, -50%);
 }
+
+/* ---------- Filter sheet on touch screens (Dec 2026) ---------- */
+/* Phones and tablets get real 44px chips and search box, with 8px between
+   rows so a tap never lands on the neighbouring row. Same colours and type;
+   only the height and the row spacing change, and the sheet grows to fit.
+   Desktop with a mouse keeps the compact sheet. */
+@media (max-width: 1024px), (pointer: coarse) {
+  .filter-sheet { row-gap: 8px; }
+  .filter-sheet .filter-group { row-gap: 8px; }
+  .filter-sheet .chip { min-height: 44px; }
+  #search-input { height: 44px; }
+  /* Taller than the screen (landscape phones): the sheet scrolls inside
+     itself, and the bar below it, which opens and closes the sheet, never
+     moves. Reset sticks to the bottom of the scroll area so it is always in
+     reach; it gets an opaque tint so chips scrolling under it don't show
+     through. */
+  .filter-sheet {
+    max-height: calc(100dvh - 150px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Keyboard focus and scrollIntoView stop chips above the sticky Reset. */
+    scroll-padding-bottom: 62px;
+  }
+  .filter-sheet .chip-reset {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: #fbeceb;
+    /* A panel-coloured strip the width of the sheet behind it, so chips
+       scrolling underneath are covered rather than half-hidden by the pill. */
+    box-shadow: 0 0 0 100vmax var(--panel);
+    clip-path: inset(-8px -100vmax -9px -100vmax);
+  }
+}
+@media (prefers-color-scheme: dark) and (max-width: 1024px), (prefers-color-scheme: dark) and (pointer: coarse) {
+  .filter-sheet .chip-reset { background: #2b2a31; }
+}

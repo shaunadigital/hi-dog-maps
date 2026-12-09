@@ -40,6 +40,7 @@ async (page) => {
       { path: "/map/?place=ala-wai-dog-park", w: 1280, scheme },
       { path: "/map/", w: 1280, scheme, setup: "sheet" },
       { path: "/map/", w: 390, scheme, setup: "sheet" },
+      { path: "/map/", w: 768, scheme, setup: "sheet" },
       { path: "/map/", w: 1280, scheme, setup: "list" },
       { path: "/map/", w: 1280, scheme, setup: "guide" },
       { path: "/map/?island=oahu", w: 390, scheme, setup: "strip" },
@@ -275,8 +276,9 @@ async (page) => {
         ringOk: !!ring && ring.r >= 3 - 0.005,
         border: border == null ? null : +border.toFixed(2),
         isControl,
-        // Tap target: the drawn box, or the invisible ::after hit box if larger.
-        h: Math.round(Math.max(r.height, parseFloat(getComputedStyle(el, "::after").height) || 0)),
+        // Tap target: the layout box (not shrunk by a press animation's
+        // transform), or the invisible ::after hit box if larger.
+        h: Math.round(Math.max(el.offsetHeight || r.height, parseFloat(getComputedStyle(el, "::after").height) || 0)),
       });
     });
     return res;
