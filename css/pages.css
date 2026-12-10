@@ -365,6 +365,16 @@ tbody th { font-weight: var(--w-ui); }
 .site-foot nav strong { min-width: 84px; font-weight: var(--w-heading); }
 .site-foot nav a { font-weight: var(--w-ui); text-decoration: none; }
 .site-foot nav a:hover { text-decoration: underline; }
+/* A footer link never breaks inside its name ("Hawaiʻi Island"). On phones the
+   label takes its own line, which leaves room for the four islands on one
+   row (265px of links). The five types can't share one row on a phone
+   (397px), so their row is narrowed to wrap 3 + 2 (204px, then 179px)
+   instead of leaving "Restaurant patios" alone. */
+.site-foot nav a { white-space: nowrap; }
+@media (max-width: 520px) {
+  .site-foot nav strong { flex-basis: 100%; min-width: 0; }
+  .site-foot nav[aria-label="Types"] { max-width: 230px; margin-left: 0; }
+}
 .foot-note, .foot-credit {
   max-width: 860px;
   margin: 16px auto 0;
@@ -646,6 +656,22 @@ table.compare.law-table td:nth-child(2) { min-width: 0; width: 1%; white-space: 
 .home-static .hb-islands li { display: flex; }
 .home-static .hb-islands .hb-island { flex: 1; }
 @media (max-width: 420px) { .home-static .hb-islands .hb-island { padding: 14px 12px; } }
+/* Five type tiles. Below 900px: two columns, and an odd last tile spans the
+   full width so the section ends evenly. Desktop: a six-track grid, tiles
+   three to a row (span 2) and the last row's tiles widened to fill it (3 + 2
+   here). Equal-height tiles in a row, as with the island cards. */
+.home-static .hb-types { grid-template-columns: 1fr 1fr; }
+.home-static .hb-types li { display: flex; }
+.home-static .hb-types .hb-type { flex: 1; }
+.home-static .hb-types li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (min-width: 900px) {
+  .home-static .hb-types { grid-template-columns: repeat(6, 1fr); }
+  .home-static .hb-types li,
+  .home-static .hb-types li:last-child:nth-child(odd) { grid-column: span 2; }
+  .home-static .hb-types li:nth-last-child(2):nth-child(3n+1),
+  .home-static .hb-types li:last-child:nth-child(3n+2) { grid-column: span 3; }
+  .home-static .hb-types li:last-child:nth-child(3n+1) { grid-column: 1 / -1; }
+}
 .hb-guide { margin-top: 12px; height: auto; }
 .hb-more { margin: 28px 0 0; display: flex; flex-wrap: wrap; gap: 8px 22px; }
 .hb-more a { color: var(--ocean-deep); font-weight: var(--w-ui); }
