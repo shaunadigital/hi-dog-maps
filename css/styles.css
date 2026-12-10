@@ -877,6 +877,9 @@ body.basemap-satellite .island-label {
 .about-sources a { color: var(--ocean-deep); font-weight: var(--w-ui); }
 .about-credit { text-align: center; margin: 22px 0 0; font-size: 13px; }
 .about-credit a { color: var(--ocean-deep); font-weight: var(--w-ui); text-decoration: underline; }
+/* Only "shauna.digital" is the link; the words around it keep the colour and
+   weight the whole credit used to have, without the underline. */
+.about-credit .thread-credit { color: var(--ocean-deep); font-weight: var(--w-ui); }
 
 /* Attribution block — the standard "Built with <heart> by shauna.digital" credit, also
    in css/pages.css for the generated pages. Inline-flex so the heart sits on

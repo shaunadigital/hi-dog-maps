@@ -387,6 +387,9 @@ tbody th { font-weight: var(--w-ui); }
    text's optical centre; the SVG scales with font-size, which a text glyph or
    emoji would not do consistently across platforms. */
 .thread-credit { display: inline-flex; align-items: center; gap: 5px; }
+/* Only "shauna.digital" is the link (underlined, from the base `a` rule); the
+   words around it keep the colour the whole credit used to have. */
+.foot-credit .thread-credit { color: var(--ocean-deep); }
 .thread-credit__heart {
   width: 0.9em; height: 0.9em; flex-shrink: 0; fill: #e05a6b;
   transform-origin: center;
